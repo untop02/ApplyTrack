@@ -1,70 +1,14 @@
-# Dependencies
 node_modules/
-
-# Build output
 dist/
-dist-ssr/
-build/
+.vite/
 coverage/
-.nyc_output/
-
-# Environment and secrets
 .env
 .env.*
 !.env.example
-!.env.sample
-*.pem
-*.key
-*.p12
-*.pfx
-credentials.json
-service-account*.json
-
-# Databases and personal data
 *.db
-*.db-*
 *.sqlite
 *.sqlite3
-*-wal
-*-shm
-/data/
-/storage/
-/uploads/
-/documents/
-/backups/
-/exports/
-/user-data/
-/local-data/
-
-# Logs
-logs/
-*.log
-npm-debug.log*
-
-# Testing
-test-results/
-playwright-report/
-
-# Operating system
 .DS_Store
-.AppleDouble
-Thumbs.db
-
-# Editors
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# Temporary files
-tmp/
-temp/
-.cache/
-.vite/
-
-# Generated files
-.vite/
-dist/
-dist-ssr/
-build/
-coverage/
+*.log
+playwright-report/
+test-results/
