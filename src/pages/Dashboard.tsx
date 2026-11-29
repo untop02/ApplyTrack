@@ -24,6 +24,8 @@ import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { FunnelChart } from "@/components/charts/FunnelChart";
 import { StatusDonut } from "@/components/charts/StatusDonut";
 import { TrendChart } from "@/components/charts/TrendChart";
+import { ResponseTrackingCard } from "@/components/dashboard/ResponseTrackingCard";
+import { FollowUpsSummaryCard } from "@/components/dashboard/FollowUpsSummaryCard";
 import { ApplicationForm } from "@/components/applications/ApplicationForm";
 import { usePageTitle } from "@/hooks/useHooks";
 import {
@@ -231,6 +233,20 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* ── Response tracking ─────────────────────────── */}
+      <Stagger>
+        <StaggerItem>
+          <ResponseTrackingCard />
+        </StaggerItem>
+      </Stagger>
+
+      {/* ── Follow-up summary ─────────────────────────── */}
+      <Stagger>
+        <StaggerItem>
+          <FollowUpsSummaryCard />
+        </StaggerItem>
+      </Stagger>
 
       {/* ── Pipeline / Upcoming / Activity ─────────────── */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

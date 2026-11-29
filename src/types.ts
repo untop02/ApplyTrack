@@ -42,6 +42,26 @@ export interface Contact {
   phone?: string;
 }
 
+/** Structured details carried over from an imported job advertisement.
+ *  Every field is optional so existing saved records remain valid without
+ *  any migration; fields that mapped onto core Application columns (company,
+ *  position, location, workMode, source, jobUrl) are not duplicated here. */
+export interface ImportedJobDetails {
+  /** Raw arrangement text, kept only when it did not map to a WorkMode. */
+  workArrangement?: string;
+  employmentType?: string;
+  canonicalUrl?: string;
+  /** Original salary text including its unit, kept verbatim. */
+  salary?: string;
+  publishedAt?: string;
+  applicationDeadline?: string;
+  description?: string;
+  requirements?: string[];
+  qualifications?: string[];
+  languageRequirements?: string[];
+  notes?: string;
+}
+
 export interface Application {
   id: string;
   company: string;
@@ -61,6 +81,8 @@ export interface Application {
   outcome: Outcome | null;
   source?: string;
   jobUrl?: string;
+  /** Present when the application was created through JSON import. */
+  imported?: ImportedJobDetails;
   priority: Priority;
   nextFollowUp?: string;
   notes: Note[];

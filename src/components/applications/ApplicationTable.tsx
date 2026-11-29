@@ -3,19 +3,21 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
-import { AppStateBadge } from "@/components/ui/Badge";
+import { AppStateBadge, Badge } from "@/components/ui/Badge";
 import { AppActionMenu } from "@/components/applications/AppActionMenu";
 import { STATE_META, currentState } from "@/lib/constants";
+import { awaitingResponseSummary, RESPONSE_HEALTH } from "@/lib/responseTracking";
 import { cn, daysFromNow, fmtDate, formatSalary, relativeDays } from "@/lib/utils";
 import type { Application } from "@/types";
 
 type SortKey = "company" | "position" | "status" | "salary" | "submittedAt" | "nextFollowUp";
 
 const COLUMNS: Array<{ key: SortKey | null; label: string; className?: string; align?: "right" }> = [
-  { key: "company", label: "Company", className: "w-[24%] min-w-44" },
-  { key: "position", label: "Position", className: "w-[24%] min-w-44" },
+  { key: "company", label: "Company", className: "w-[22%] min-w-44" },
+  { key: "position", label: "Position", className: "w-[22%] min-w-44" },
   { key: "status", label: "Status", className: "w-[13%]" },
   { key: "submittedAt", label: "Submitted", className: "w-[11%]" },
+  { key: null, label: "Waiting", className: "w-[11%]" },
   { key: "salary", label: "Salary", className: "w-[11%]", align: "right" },
   { key: "nextFollowUp", label: "Follow-up", className: "w-[11%]" },
   { key: null, label: "", className: "w-12" },
@@ -66,7 +68,7 @@ export function ApplicationTable({
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-surface shadow-xs">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[880px] border-collapse text-left">
+        <table className="w-full min-w-[960px] border-collapse text-left">
           <thead>
             <tr className="border-b border-gray-200/80 bg-gray-50/60">
               {COLUMNS.map((col, i) => (
@@ -92,6 +94,8 @@ export function ApplicationTable({
                         <ArrowUpDown className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
                       )}
                     </button>
+                  ) : col.label ? (
+                    <span className="text-[11.5px] font-semibold uppercase tracking-wider text-gray-400">{col.label}</span>
                   ) : (
                     <span className="sr-only">Actions</span>
                   )}
@@ -148,6 +152,9 @@ export function ApplicationTable({
                       </button>
                     )}
                   </td>
+                  <td className="px-4 py-3.5">
+                    <WaitingCell app={app} />
+                  </td>
                   <td className="px-4 py-3.5 text-right text-[13px] font-medium tabular-nums text-gray-700">
                     {salary ?? "—"}
                   </td>
@@ -179,5 +186,32 @@ export function ApplicationTable({
         </table>
       </div>
     </div>
+  );
+}
+
+/** Waiting time and health recommendation for applications awaiting a response. */
+function WaitingCell({ app }: { app: Application }) {
+  const summary = awaitingResponseSummary(app);
+  if (!summary.awaiting) return <span className="text-[13px] text-gray-300">—</span>;
+  if (summary.days === null) {
+    return (
+      <span className="text-[13px] text-gray-300" title="Waiting time unknown — record the submission date">
+        —
+      </span>
+    );
+  }
+  const meta = summary.health ? RESPONSE_HEALTH[summary.health] : null;
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span
+        title={meta ? `${summary.label} · ${meta.description}` : (summary.label ?? undefined)}
+        className="text-[13px] font-medium tabular-nums text-gray-700"
+      >
+        {summary.days}d
+      </span>
+      {meta && (
+        <Badge className={cn(meta.badge, "px-1.5 py-0 text-[11px]")}>{meta.short}</Badge>
+      )}
+    </span>
   );
 }

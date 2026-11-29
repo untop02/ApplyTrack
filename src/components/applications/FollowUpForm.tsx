@@ -14,12 +14,15 @@ export function FollowUpForm({
   onClose,
   initial,
   defaultApplicationId,
+  defaultDueAt,
   onSaved,
 }: {
   open: boolean;
   onClose: () => void;
   initial?: FollowUp;
   defaultApplicationId?: string;
+  /** Optional pre-set due date (yyyy-MM-dd) for new follow-ups. */
+  defaultDueAt?: string;
   onSaved?: () => void;
 }) {
   const { data, addFollowUp, updateFollowUp } = useStore();
@@ -36,10 +39,10 @@ export function FollowUpForm({
     if (!open) return;
     setApplicationId(initial?.applicationId ?? defaultApplicationId ?? data.applications[0]?.id ?? "");
     setType(initial?.type ?? "email");
-    setDueAt(initial ? initial.dueAt.slice(0, 10) : format(new Date(), "yyyy-MM-dd"));
+    setDueAt(initial ? initial.dueAt.slice(0, 10) : (defaultDueAt ?? format(new Date(), "yyyy-MM-dd")));
     setNote(initial?.note ?? "");
     setError(null);
-  }, [open, initial, defaultApplicationId, data.applications]);
+  }, [open, initial, defaultApplicationId, defaultDueAt, data.applications]);
 
   const appOptions = useMemo(
     () =>

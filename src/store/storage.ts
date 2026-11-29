@@ -1,4 +1,5 @@
 import { createInitialData } from "@/data/initial";
+import { migrateWithBackup } from "@/store/migrations";
 import type { StoreData } from "@/types";
 
 export const STORAGE_KEY = "applytrack.v2";
@@ -26,7 +27,8 @@ export function isValidStore(parsed: unknown): parsed is StoreData {
 }
 
 /**
- * Load the store from storage. Valid v2 data is returned as-is; anything
+ * Load the store from storage. Valid v2 data is migrated (idempotently,
+ * after securing a backup) before being returned; anything
  * else (legacy v1 demo data, corrupt JSON, empty storage) is backed up and
  * replaced with the real initial dataset.
  */
@@ -40,7 +42,11 @@ export function loadStore(storage: StorageLike): StoreData {
       } catch {
         /* corrupt JSON — handled below */
       }
-      if (isValidStore(parsed)) return parsed;
+      if (isValidStore(parsed)) {
+        // One-time status repair (idempotent, backed up first): legacy
+        // "Tracked" records become "Awaiting response" on load.
+        return migrateWithBackup(storage, parsed);
+      }
       // Corrupt v2 payload — keep a copy before replacing it.
       try {
         storage.setItem(CORRUPT_BACKUP_KEY, raw);

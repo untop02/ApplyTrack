@@ -1,0 +1,898 @@
+{
+  "version": 2,
+  "profile": {
+    "name": "Unto Pulkkinen",
+    "email": "",
+    "role": "",
+    "currency": "EUR"
+  },
+  "settings": {
+    "reduceMotion": "system",
+    "defaultView": "table"
+  },
+  "applications": [
+    {
+      "company": "Wicflow Oy",
+      "position": "Founder's Associate (AI & Client Operations)",
+      "location": "Helsinki, Finland",
+      "workMode": "hybrid",
+      "source": "Academic Work",
+      "jobUrl": "https://www.academicwork.fi/avoimet-tyopaikat/j/founders-associate-ai--client-operations-wicflow-helsinki/YTLCUP",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "imported": {
+        "employmentType": "Full-time, permanent employment through Academic Work (staffing assignment)",
+        "canonicalUrl": "https://www.academicwork.fi/avoimet-tyopaikat/j/founders-associate-ai--client-operations-wicflow-helsinki/YTLCUP",
+        "salary": "3 000–5 000 €/kk",
+        "description": "Founder's Associate responsible for coordinating AI and automation projects at Wicflow, a Helsinki-based AI startup founded in 2026. The role involves identifying customer needs, translating business requirements into concrete development tasks, coordinating projects between customers and developers, monitoring project progress and schedules, and participating in customer relationship development and sales. The position offers direct collaboration with the founders, significant responsibility and an opportunity to help build the company's operations. The role starts in early 2027 and is offered as a full-time staffing assignment through Academic Work, with partial remote work possible.",
+        "requirements": [
+          "Strong interest in practical applications of artificial intelligence",
+          "Ability to take ownership of tasks and drive projects to completion",
+          "Strong organisational and communication skills",
+          "Ability to understand customer needs and translate them into actionable tasks",
+          "Fluent Finnish",
+          "Fluent English",
+          "Ability to learn independently and adapt to a fast-growing startup environment",
+          "Experience using AI tools in work or personal projects is preferred"
+        ],
+        "qualifications": [
+          "Experience in a startup environment or entrepreneurship",
+          "Experience coordinating projects and working with technical teams",
+          "Experience with customer communication and client-facing work",
+          "Understanding of AI tools, automation and AI-powered business solutions",
+          "B2B sales experience",
+          "Swedish language skills"
+        ],
+        "languageRequirements": [
+          "Finnish: fluent",
+          "English: fluent",
+          "Swedish: considered an advantage"
+        ],
+        "notes": "Recruitment is handled by Academic Work on behalf of Wicflow Oy. Contact: krn10@academicwork.fi, reference YTLCUP. Start date is planned for early 2027. The selection process includes personality and cognitive ability assessments. The advertised monthly salary range of 3,000–5,000 euros was provided in the application questionnaire. The role combines AI project coordination, customer consulting, operational responsibility and business development."
+      },
+      "currency": "EUR",
+      "id": "app_mwyskp34ryssmo",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-27T09:41:29.728Z",
+      "updatedAt": "2026-11-27T09:41:29.728Z"
+    },
+    {
+      "company": "STRGY",
+      "position": "AI-Native Software Developer Trainee",
+      "location": "Helsinki or Espoo, Finland",
+      "source": "STRGY Careers",
+      "jobUrl": "https://www.strgy.com/careers/ai-native-software-trainee/apply",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "imported": {
+        "workArrangement": "Mostly remote",
+        "employmentType": "Part-time, no fixed end date, with possibility to increase responsibilities and working hours",
+        "canonicalUrl": "https://www.strgy.com/careers/ai-native-software-trainee",
+        "salary": "Paid part-time position; exact compensation not specified",
+        "description": "Entry-level software development position at STRGY, a company focused on helping organisations improve business processes through technology and AI. The role begins with developing and maintaining internal tools with support from experienced developers, gradually progressing to taking ownership of parts of the company's product. Development uses TypeScript, Next.js, PostgreSQL and Microsoft Azure, alongside AI agents and coding assistants such as Claude Code and Codex. Responsibilities include developing internal tools, implementing product features, making technical decisions, reviewing AI-generated code and ensuring software quality. The position offers flexible part-time hours that can fit around studies or other commitments, with opportunities to take on increasing responsibility. There is no fixed end date.",
+        "requirements": [
+          "Genuine interest in software development",
+          "Experience building personal software projects or other practical development work",
+          "Ability to investigate technical problems and understand their root causes",
+          "Understanding of code quality and software engineering practices",
+          "Ability to explain technical decisions and evaluate alternative approaches",
+          "Practical experience using AI coding tools",
+          "Ability to critically review and validate AI-generated code",
+          "Motivation to learn, take responsibility and deliver working software"
+        ],
+        "qualifications": [
+          "TypeScript",
+          "Next.js",
+          "PostgreSQL",
+          "Microsoft Azure",
+          "Claude Code",
+          "OpenAI Codex",
+          "AI coding agents and AI-assisted software development",
+          "Web application development",
+          "Software architecture and code quality"
+        ],
+        "notes": "No formal degree or minimum years of professional experience are required. The position is suitable for students, self-taught developers and early-career software engineers. Work starts part-time with flexible hours and no fixed end date. Recruitment process: remote interview, coding assignment including an export of the AI coding session, technical discussion with the development team and dinner with the founders. No cover letter is required. Applications are reviewed continuously. The application form includes an AI-led conversation based on the candidate's CV."
+      },
+      "currency": "EUR",
+      "id": "app_mwysk62vwmgrsy",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-27T09:41:05.095Z",
+      "updatedAt": "2026-11-27T09:41:05.095Z"
+    },
+    {
+      "company": "Vuono Group",
+      "position": "Associate Software Engineer (entry-level)",
+      "location": "Helsinki, Finland",
+      "workMode": "hybrid",
+      "source": "Vuono Group Careers",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "imported": {
+        "employmentType": "Fixed-term, 4–6 months, with possibility of continuation",
+        "salary": "Competitive salary based on TEK recommendations",
+        "applicationDeadline": "2026-12-13",
+        "description": "Entry-level software engineering position in Vuono Group's Software Engineering department. The role involves building systems, services, APIs, integrations and automations that improve business processes for Nordic private and public sector clients. Responsibilities include frontend and backend development, integrating AI into client solutions, learning modern DevOps and cloud practices, and participating in client workshops. The employee works in cross-functional teams alongside software engineers, data scientists and business engineers. The position is intended for students and recent graduates, with an initial 4–6 month fixed-term contract and the possibility of continuation. Start dates are available in early 2027 or around August 2027.",
+        "requirements": [
+          "Currently studying or recently graduated in a relevant field",
+          "Some experience or projects related to software development",
+          "Familiarity with one or more frontend or backend technologies",
+          "Analytical mindset and problem-solving skills",
+          "Ability to communicate and present ideas",
+          "Fluent Finnish and English communication skills",
+          "Based in the Greater Helsinki area",
+          "Curiosity and motivation to learn new technologies"
+        ],
+        "qualifications": [
+          "TypeScript",
+          "React",
+          "Java",
+          "Kotlin",
+          "Python",
+          "C#",
+          "AWS, Azure or Google Cloud",
+          "REST APIs and integrations",
+          "AI engineering and LLM API integrations",
+          "AI assistants and agents",
+          "DevOps and cloud development practices"
+        ],
+        "languageRequirements": [
+          "Finnish: fluent",
+          "English: fluent"
+        ],
+        "notes": "Position in the Software Engineering department. The company is a process AI consultancy focused on improving business processes through data and AI. Initial contract lasts 4–6 months, with the possibility of continuation if mutually agreed. Preferred start dates are early 2027 or approximately August 2027. Interviews begin during the application period. Salary is based on TEK recommendations, but no exact amount is specified."
+      },
+      "currency": "EUR",
+      "id": "app_mwyrwyjpyqgab5",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-27T09:23:02.245Z",
+      "updatedAt": "2026-11-27T09:23:02.245Z"
+    },
+    {
+      "company": "Tieto Caretech",
+      "position": "Junior Software Developer",
+      "location": "Espoo, Finland",
+      "workMode": "hybrid",
+      "source": "Tieto Careers",
+      "jobUrl": "https://careers.tieto.com/job/junior-software-developer-tieto-caretech-m-f-d-in-espoo-finland-jid-3336",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": true,
+      "outcome": null,
+      "priority": "medium",
+      "imported": {
+        "canonicalUrl": "https://careers.tieto.com/job/junior-software-developer-tieto-caretech-m-f-d-in-espoo-finland-jid-3336",
+        "publishedAt": "2026-11-26",
+        "applicationDeadline": "2026-12-02",
+        "description": "Junior Software Developer in Tieto Caretech's Specialized Products & Consulting team in Finland. The role involves developing new web applications, implementing features in existing solutions and building integrations for healthcare and social care software. Responsibilities include collaborating with clients, developing React frontend applications, implementing and integrating REST APIs, working with C# and .NET backend technologies, managing relational SQL databases and deploying applications to Microsoft Azure. The position also involves code reviews, quality assurance and following development best practices. The team works in a flexible hybrid model.",
+        "requirements": [
+          "Proficiency in React or another modern frontend framework",
+          "Experience developing and integrating REST APIs",
+          "Knowledge of C# and .NET",
+          "Familiarity with SQL and relational databases",
+          "Basic understanding of Microsoft Azure",
+          "Comfortable working with Visual Studio",
+          "Bachelor's degree in Computer Science, Software Engineering or a related field, or equivalent experience",
+          "Fluency in Finnish and English",
+          "Ability to communicate effectively with clients",
+          "Eagerness to learn and solve technical problems"
+        ],
+        "qualifications": [
+          "Experience with CI/CD pipelines",
+          "Knowledge of unit testing frameworks",
+          "Familiarity with Git and version control best practices",
+          "Ability to use AI tools responsibly to improve development quality and productivity",
+          "Ability to evaluate and validate AI-generated outputs"
+        ],
+        "languageRequirements": [
+          "Finnish: fluent",
+          "English: fluent"
+        ],
+        "notes": "The position is part of Tieto Caretech's Specialized Products & Consulting team. The work focuses on software solutions for healthcare and social care. AI literacy and responsible use of AI tools are expected. Flexible hybrid working is offered. Background checks are performed on final candidates. Hiring manager: Marco Schaafsma, marco.schaafsma@tieto.com. Application deadline: 2 December 2026. Salary and exact employment duration are not specified in the advertisement."
+      },
+      "currency": "EUR",
+      "id": "app_mwyroaipj3urv2",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwyrohfo00zkd7",
+          "kind": "stage",
+          "at": "2026-11-27T09:16:26.820Z",
+          "detail": "screening"
+        },
+        {
+          "id": "ev_mwyroihmp164x0",
+          "kind": "stage",
+          "at": "2026-11-27T09:16:28.186Z",
+          "detail": "awaiting_response"
+        }
+      ],
+      "createdAt": "2026-11-27T09:16:17.857Z",
+      "updatedAt": "2026-11-27T09:16:28.186Z"
+    },
+    {
+      "company": "Avarn Security",
+      "position": "Campus Security Supervisor",
+      "location": "Espoo, Finland",
+      "workMode": "onsite",
+      "source": "Avarn Security",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": true,
+      "outcome": null,
+      "priority": "medium",
+      "imported": {
+        "employmentType": "Vakituinen, kokoaikainen",
+        "salary": "Vartiointialan TES, palkkataso IV + kohdekohtainen lisä",
+        "applicationDeadline": "2026-12-06",
+        "description": "Campus Security Supervisor vastaa päivittäisen turvallisuustoiminnan tukemisesta kansainvälisessä yritysympäristössä Espoossa. Tehtäviin kuuluu turvallisuushenkilöstön päivittäinen ohjaaminen ja tukeminen, uusien työntekijöiden perehdytyksen ja koulutuksen koordinointi, henkilöstön osaamisen ja toimintatapojen seuranta sekä yhteistyö asiakkaan ja muiden sidosryhmien kanssa. Tehtävä sisältää myös osallistumista kohteen päivittäisiin turvallisuustehtäviin ja laadukkaan asiakaspalvelun varmistamista. Työ on pääasiassa päivävuoroissa, ja päivittäinen viestintä tapahtuu pääosin englanniksi.",
+        "requirements": [
+          "Voimassa oleva suomalainen vartijakortti",
+          "Moitteeton tausta ja korkea luotettavuus",
+          "Erinomainen suullinen ja kirjallinen suomen kielen taito",
+          "Erinomainen suullinen ja kirjallinen englannin kielen taito",
+          "Oma-aloitteisuus ja ongelmanratkaisukyky",
+          "Turvallisuusjärjestelmien ja rakennustekniikan tuntemus",
+          "Voimankäyttökoulutuksen (kaasusumutin ja teleskooppipatukka) suorittaminen tai valmius tarvittavan koulutuksen suorittamiseen"
+        ],
+        "qualifications": [
+          "Aiempi esihenkilö-, tiiminvetäjä- tai perehdytyskokemus",
+          "Aiempi kokemus ja koulutus turvallisuusalalta",
+          "Kokemus kansainvälisestä yritysympäristöstä",
+          "Muu kielitaito",
+          "Kokemus asiakaspalvelutehtävistä"
+        ],
+        "languageRequirements": [
+          "Suomi: erinomainen suullinen ja kirjallinen taito",
+          "Englanti: erinomainen suullinen ja kirjallinen taito"
+        ],
+        "notes": "Työnantaja on Avarn Security. Työpaikka sijaitsee kansainvälisessä yrityksen pääkonttorissa Espoossa. Rekrytointi edellyttää myös asiakkaan hyväksyntää ennen lopullista työtarjousta. Yhteyshenkilö: Anni Föhr, anni.fohr@avarnsecurity.fi. Palkkaus määräytyy vartiointialan työehtosopimuksen palkkatason IV mukaan, minkä lisäksi maksetaan kohdekohtainen lisä."
+      },
+      "currency": "EUR",
+      "id": "app_mwyqi1qx4o4qh9",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwyqi4jrv86htf",
+          "kind": "stage",
+          "at": "2026-11-27T08:43:30.567Z",
+          "detail": "screening"
+        },
+        {
+          "id": "ev_mwyqi5m6oi0z89",
+          "kind": "stage",
+          "at": "2026-11-27T08:43:31.950Z",
+          "detail": "awaiting_response"
+        }
+      ],
+      "createdAt": "2026-11-27T08:43:26.937Z",
+      "updatedAt": "2026-11-27T08:43:31.950Z"
+    },
+    {
+      "company": "Sungrow-EMEA",
+      "position": "Technical Support Engineer - Finland",
+      "location": "Helsinki, Finland",
+      "source": "Duunitori",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": true,
+      "outcome": null,
+      "priority": "medium",
+      "imported": {
+        "publishedAt": "2026-11-18",
+        "description": "Technical Support Engineer responsible for providing remote and on-site technical support for Sungrow products, including photovoltaic inverters and energy storage systems. Responsibilities include troubleshooting product issues, supporting field engineers, preparing technical documentation and maintenance manuals, compiling FAQs, coordinating major failure investigations with R&D and quality teams, performing root cause analysis, and contributing to product development and serviceability improvements. The role also involves SQL and Python-based data analysis, troubleshooting electrical systems, firmware and software-enabled equipment, and working with Linux-based applications and digital communication protocols. The position includes international collaboration, technical training in Germany and potential visits to the company's R&D facility in China.",
+        "requirements": [
+          "Bachelor's degree or higher in Power Electronics, Electrical Engineering and Automation, Computer Engineering, Mechanical Engineering or a related field",
+          "Strong English communication skills",
+          "Strong problem-solving and analytical skills",
+          "Excellent communication, teamwork and interpersonal skills",
+          "Ability to create clear technical documentation and reports",
+          "Ability to collaborate across technical and business teams",
+          "Willingness and ability to travel internationally",
+          "Valid right to work in Finland, including any required work permit, at the time of application"
+        ],
+        "qualifications": [
+          "Experience with photovoltaic inverters and energy storage systems",
+          "Experience with battery and power systems",
+          "Proficiency in SQL and Python for data analysis",
+          "Experience troubleshooting electrical systems, firmware and system-level issues",
+          "Knowledge of CAN, TCP/IP, DNP3, REST and Modbus communication protocols",
+          "Practical experience with Linux-based applications and equipment",
+          "Experience preparing technical reports, manuals and training materials",
+          "Experience coordinating technical problem-solving across different teams"
+        ],
+        "languageRequirements": [
+          "English: proficiency required"
+        ],
+        "notes": "The advertisement does not specify a salary, employment type or exact application deadline. It is listed as open until further notice. The position requires international travel and focuses on renewable energy technology, power electronics, photovoltaic inverters and industrial energy storage systems. Sungrow is recruiting for its Finnish operations."
+      },
+      "currency": "EUR",
+      "id": "app_mwwgz7pcgkh1j1",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwwgzccvjzfyjy",
+          "kind": "stage",
+          "at": "2026-11-25T18:41:25.327Z",
+          "detail": "interview"
+        },
+        {
+          "id": "ev_mwwgzd45hvwoid",
+          "kind": "stage",
+          "at": "2026-11-25T18:41:26.309Z",
+          "detail": "awaiting_response"
+        }
+      ],
+      "createdAt": "2026-11-25T18:41:19.296Z",
+      "updatedAt": "2026-11-25T18:41:26.309Z"
+    },
+    {
+      "company": "Routa Norppa Infotech Oy",
+      "position": "IT-tuki paikan päällä",
+      "location": "Vantaa, Espoo, Helsinki",
+      "source": "Duunitori",
+      "jobUrl": "https://duunitori.fi/tyopaikat/tyo/it-tuki-paikan-paalla-stsyo-20751939",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": true,
+      "outcome": null,
+      "priority": "medium",
+      "imported": {
+        "workArrangement": "Paikan päällä asiakkaiden toimipisteissä",
+        "employmentType": "Joustava keikkatyö / tarvittaessa töihin kutsuttava, ei kiinteää vähimmäistuntimäärää",
+        "canonicalUrl": "https://duunitori.fi/tyopaikat/tyo/it-tuki-paikan-paalla-stsyo-20751939",
+        "salary": "25 €/h",
+        "publishedAt": "2026-11-20",
+        "applicationDeadline": "2026-12-31",
+        "description": "Routa Norppa Infotech Oy etsii joustavia IT-kenttäteknikoita lyhytaikaisiin tukipyyntöihin, laiteasennuksiin ja teknisiin tehtäviin yritysasiakkaiden toimipisteissä ympäri Suomea. Työ koostuu tarpeen mukaan tarjottavista keikoista, jotka voivat kestää muutamasta tunnista useisiin päiviin. Tehtäviin kuuluu paikan päällä tapahtuvaa tietokoneiden ja oheislaitteiden vianmääritystä ja korjaamista, Windowsin ja verkon perusongelmien selvittämistä sekä työasemien, näyttöjen, telakointiasemien ja tulostimien asennuksia ja käyttöönottoja. Lisäksi tehtäviin voi kuulua datakeskusten laiteasennuksia, kaapelointia, laitteiden uudelleenkäynnistyksiä, laitteistojen inventointia ja pakkaamista sekä työn valmistumisesta raportointia. Työtä tarjotaan projektien tarpeiden ja työntekijän saatavuuden mukaan. Palkka maksetaan tehtävän tai työtuntien mukaan, ja sovitut matkakulut korvataan tarvittaessa.",
+        "requirements": [
+          "Käytännön kokemusta PC-laitteistosta",
+          "Windows-käyttöjärjestelmän tuntemus",
+          "Perusverkkojen tuntemus, mukaan lukien kaapelointi, Wi-Fi ja kytkimet",
+          "Hyvät suomen kielen kommunikointitaidot",
+          "Hyvät englannin kielen kommunikointitaidot",
+          "Hyväksyttävä taustatarkistus yritysasiakkaiden vaatimusten mukaisesti"
+        ],
+        "qualifications": [
+          "Kokemus tietokoneiden ja oheislaitteiden vianmäärityksestä ja korjaamisesta",
+          "Työasemien ja oheislaitteiden asennus- ja käyttöönottokokemus",
+          "Kaapelointi- ja verkkolaitteiden tuntemus",
+          "Datakeskusympäristöjen laiteasennusten tuntemus"
+        ],
+        "languageRequirements": [
+          "Suomi: hyvä kommunikointitaito",
+          "Englanti: hyvä kommunikointitaito"
+        ],
+        "notes": "Hakemus pyydetään lähettämään sähköpostitse osoitteeseen atul.singhal@routanorppa.com. Hakemukseen liitetään ansioluettelo. Työ sopii opiskelijoille, freelancereille ja IT-alan ammattilaisille, jotka etsivät joustavia lisätöitä. Tehtäviä ei taata viikoittain, vaan niitä tarjotaan projektitarpeiden ja saatavuuden mukaan."
+      },
+      "currency": "EUR",
+      "id": "app_mwwfg9vqqwsbr0",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwwfgfjhkgarxk",
+          "kind": "stage",
+          "at": "2026-11-25T17:58:43.372Z",
+          "detail": "screening"
+        },
+        {
+          "id": "ev_mwwfggehhpnmnk",
+          "kind": "stage",
+          "at": "2026-11-25T17:58:44.489Z",
+          "detail": "awaiting_response"
+        }
+      ],
+      "createdAt": "2026-11-25T17:58:36.038Z",
+      "updatedAt": "2026-11-25T17:58:44.489Z"
+    },
+    {
+      "company": "Elisa Oyj",
+      "position": "Tekninen asiakaspalvelija",
+      "location": "Helsinki, Pasila",
+      "workMode": "hybrid",
+      "source": "Duunitori",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": true,
+      "outcome": null,
+      "priority": "medium",
+      "imported": {
+        "employmentType": "Määräaikainen, osa-aikainen, 22,5–37,5 h/vko",
+        "salary": "15,96–17,80 €/h + kielilisä",
+        "publishedAt": "2026-11-25",
+        "applicationDeadline": "2026-12-13",
+        "description": "Elisa etsii useita teknisiä asiakaspalvelijoita B2B-asiakastukeen Helsingin Pasilaan. Työ sisältää ensimmäisen tason teknistä tukea suuryritysten ja julkisen sektorin asiakkaille puhelimitse, chatin ja tikettijärjestelmän kautta. Tehtävässä ratkaistaan käyttäjien teknisiä ongelmia moderneissa työasemaympäristöissä. Työaika sijoittuu arkipäiville klo 7–18 välille. Perehdytys kestää noin kuukauden ja tapahtuu Elisan Pasilan toimistolla. Tämän jälkeen työskentely on mahdollista hybridimallissa. Työsuhde kestää suunnitellusti 1.2.–30.9.2027.",
+        "requirements": [
+          "Positiivinen asiakaspalveluasenne ja hyvät vuorovaikutustaidot",
+          "Kiinnostus IT-tuen tehtäviin ja valmius oppia uutta",
+          "Tekninen ongelmanratkaisukyky",
+          "Sujuva suullinen ja kirjallinen suomen kielen taito",
+          "Sujuva suullinen ja kirjallinen englannin kielen taito",
+          "Kyky työskennellä osana tiimiä"
+        ],
+        "qualifications": [
+          "Aiempi kokemus teknisestä tuesta katsotaan eduksi",
+          "Ymmärrys IT-ympäristöistä",
+          "Microsoft 365 -tuotteiden ja sovellusten osaaminen",
+          "Windows-ympäristön tuntemus",
+          "Tekninen ongelmanratkaisu",
+          "Ruotsin kielen osaaminen katsotaan eduksi"
+        ],
+        "languageRequirements": [
+          "Suomi: sujuva",
+          "Englanti: sujuva",
+          "Ruotsi: eduksi"
+        ],
+        "notes": "Työnantaja on Elisa Oyj ja rekrytoinnista vastaa Adecco. Yhteyshenkilö: Heidi Kärkkäinen, heidi.karkkainen@adecco.fi, 040 3588 248. Ilmoituksen metatiedoissa mainitaan 8.12.2026, mutta varsinaisissa hakuohjeissa määräajaksi ilmoitetaan 13.12.2026. Käytetty määräaika on 13.12.2026. Palkka on ilmoitettu tarkemmassa kuvauksessa tuntipalkkana, vaikka ilmoituksen otsikkotiedoissa yksikkö on virheellisesti €/kk. Työpaikkailmoituksen suoraa URL-osoitetta ei ollut saatavilla."
+      },
+      "currency": "EUR",
+      "id": "app_mwwev3fm5nqshe",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwwevh7avidjz8",
+          "kind": "stage",
+          "at": "2026-11-25T17:42:25.750Z",
+          "detail": "screening"
+        },
+        {
+          "id": "ev_mwwevihk1hdszj",
+          "kind": "stage",
+          "at": "2026-11-25T17:42:27.416Z",
+          "detail": "awaiting_response"
+        }
+      ],
+      "createdAt": "2026-11-25T17:42:07.906Z",
+      "updatedAt": "2026-11-25T17:42:27.416Z"
+    },
+    {
+      "id": "app_01",
+      "company": "HSL",
+      "position": "Digital Growth Developer",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfpgxmvooef4",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:49.498Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:55:49.498Z"
+    },
+    {
+      "id": "app_02",
+      "company": "Supercell",
+      "position": "Audiovisual Support Intern",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfpq3oubbj3f",
+          "kind": "submitted",
+          "at": "2026-11-19T10:56:01.380Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:56:01.380Z"
+    },
+    {
+      "id": "app_03",
+      "company": "Alko",
+      "position": "Service Manager",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": "2026-11-19T10:00:00.000Z",
+      "stage": "awaiting_response",
+      "responseReceived": true,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfotlbgefi3u",
+          "kind": "submitted",
+          "at": "2026-11-19T10:00:00.000Z"
+        },
+        {
+          "id": "ev_mwnlafvkjs1l6k",
+          "kind": "stage",
+          "at": "2026-11-19T13:32:05.983Z",
+          "detail": "screening"
+        },
+        {
+          "id": "ev_mwnlaodivebihb",
+          "kind": "stage",
+          "at": "2026-11-19T13:32:16.998Z",
+          "detail": "awaiting_response"
+        },
+        {
+          "id": "ev_mwnlb2863nbq2j",
+          "kind": "outcome",
+          "at": "2026-11-19T13:32:34.950Z",
+          "detail": "offer"
+        },
+        {
+          "id": "ev_mwnlbatwjh0e88",
+          "kind": "stage",
+          "at": "2026-11-19T13:32:46.100Z",
+          "detail": "awaiting_response"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T13:32:46.100Z"
+    },
+    {
+      "id": "app_04",
+      "company": "Helsingin Satama",
+      "position": "IT Architect",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:54:50.770Z"
+    },
+    {
+      "id": "app_05",
+      "company": "ECHA / Manpower",
+      "position": "ICT / Data Support",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfp5pdstdb04",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:34.945Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:55:34.945Z"
+    },
+    {
+      "id": "app_06",
+      "company": "S-Pankki",
+      "position": "IT Analyst",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfpnb60qbbmp",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:57.762Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:55:57.762Z"
+    },
+    {
+      "id": "app_07",
+      "company": "Danfoss",
+      "position": "Application Software Engineer",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfp2vh92fpoz",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:31.277Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:55:31.277Z"
+    },
+    {
+      "id": "app_08",
+      "company": "With Skill Tech Oy / GarageSoft",
+      "position": "Customer Support and Implementation Specialist",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:54:50.770Z"
+    },
+    {
+      "id": "app_09",
+      "company": "Gapps",
+      "position": "AI Solutions Engineer",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfpala9yguaf",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:41.278Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:55:41.278Z"
+    },
+    {
+      "id": "app_10",
+      "company": "HelsinkiTech",
+      "position": "AI Software Engineer (Agentic AI), Freelance",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfpe5nmdgqnp",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:45.899Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:55:45.899Z"
+    },
+    {
+      "id": "app_11",
+      "company": "BCG Platinion",
+      "position": "AI Tech Consultant",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfp0azqi5wo3",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:27.947Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:55:27.947Z"
+    },
+    {
+      "id": "app_12",
+      "company": "OP Pohjola",
+      "position": "Software Developer, CIDA",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:54:50.770Z"
+    },
+    {
+      "id": "app_13",
+      "company": "Zalando",
+      "position": "Fullstack Engineer",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:54:50.770Z"
+    },
+    {
+      "id": "app_14",
+      "company": "Tilastokeskus",
+      "position": "Machine Learning and AI Specialist",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:54:50.770Z"
+    },
+    {
+      "id": "app_15",
+      "company": "Edenred",
+      "position": "IT Support Specialist",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:54:50.770Z"
+    },
+    {
+      "id": "app_16",
+      "company": "Emsec",
+      "position": "Security Systems Installer",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": false,
+      "outcome": null,
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfp84y75o6ez",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:38.098Z",
+          "detail": "Date not recorded yet"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-19T10:55:38.098Z"
+    },
+    {
+      "id": "app_17",
+      "company": "Museovirasto",
+      "position": "Security Manager",
+      "currency": "EUR",
+      "status": "submitted",
+      "submissionConfirmed": true,
+      "submittedAt": null,
+      "stage": "awaiting_response",
+      "responseReceived": true,
+      "outcome": "rejected",
+      "priority": "medium",
+      "notes": [],
+      "contacts": [],
+      "events": [
+        {
+          "id": "ev_mwnfpkgji6b6e9",
+          "kind": "submitted",
+          "at": "2026-11-19T10:55:54.067Z",
+          "detail": "Date not recorded yet"
+        },
+        {
+          "id": "ev_mwrs17x2sjdylo",
+          "kind": "outcome",
+          "at": "2026-11-22T11:51:57.782Z",
+          "detail": "rejected"
+        }
+      ],
+      "createdAt": "2026-11-19T10:54:50.770Z",
+      "updatedAt": "2026-11-22T11:51:57.782Z"
+    }
+  ],
+  "interviews": [],
+  "followUps": []
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Kanban, ListFilter, Plus, Table, X } from "lucide-react";
+import { FileJson, Kanban, ListFilter, Plus, Table, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/Select";
 import { ConfirmModal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { ApplicationForm } from "@/components/applications/ApplicationForm";
+import { ImportJsonModal } from "@/components/applications/ImportJsonModal";
 import { ApplicationTable } from "@/components/applications/ApplicationTable";
 import { KanbanBoard } from "@/components/applications/KanbanBoard";
 import { SubmissionDateForm } from "@/components/applications/SubmissionDateForm";
@@ -41,6 +42,7 @@ export default function Applications() {
   const [query, setQuery] = useState("");
   const [stateFilter, setStateFilter] = useState<string>(searchParams.get("stage") ?? "all");
   const [addOpen, setAddOpen] = useState(searchParams.get("new") === "1");
+  const [importOpen, setImportOpen] = useState(false);
   const [editApp, setEditApp] = useState<Application | null>(null);
   const [deleteApp, setDeleteApp] = useState<Application | null>(null);
   const [dateApp, setDateApp] = useState<Application | null>(null);
@@ -120,6 +122,10 @@ export default function Applications() {
               { value: "kanban", label: "Kanban", icon: <Kanban /> },
             ]}
           />
+          <Button variant="secondary" onClick={() => setImportOpen(true)}>
+            <FileJson className="size-4" />
+            Import JSON
+          </Button>
           <Button onClick={() => setAddOpen(true)}>
             <Plus className="size-4" />
             Add
@@ -214,6 +220,7 @@ export default function Applications() {
       )}
 
       <ApplicationForm open={addOpen} onClose={closeNew} />
+      <ImportJsonModal open={importOpen} onClose={() => setImportOpen(false)} />
       <ApplicationForm open={editApp !== null} onClose={() => setEditApp(null)} initial={editApp ?? undefined} />
       <SubmissionDateForm open={dateApp !== null} onClose={() => setDateApp(null)} app={dateApp} />
       <ConfirmModal

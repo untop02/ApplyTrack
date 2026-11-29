@@ -43,7 +43,8 @@ interface StoreApi {
   addInterview(input: InterviewInput): void;
   updateInterview(id: string, patch: Partial<Interview>): void;
   deleteInterview(id: string): void;
-  addFollowUp(input: Omit<FollowUp, "id" | "done">): void;
+  /** Creates an open follow-up; returns the stored record. */
+  addFollowUp(input: Omit<FollowUp, "id" | "done">): FollowUp;
   updateFollowUp(id: string, patch: Partial<FollowUp>): void;
   toggleFollowUp(id: string): void;
   deleteFollowUp(id: string): void;
@@ -247,6 +248,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             a.id === input.applicationId ? { ...a, nextFollowUp: input.dueAt, updatedAt: nowIso() } : a,
           ),
         }));
+        return fu;
       },
       updateFollowUp(id, patch) {
         setData((d) => ({

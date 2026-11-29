@@ -43,6 +43,7 @@ import { InterviewForm } from "@/components/applications/InterviewForm";
 import { ContactForm } from "@/components/applications/ContactForm";
 import { usePageTitle } from "@/hooks/useHooks";
 import { interviewsFor } from "@/lib/analytics";
+import { awaitingResponseSummary, formatWaitingLabel, RESPONSE_HEALTH, timeToResponseDays } from "@/lib/responseTracking";
 import {
   INTERVIEW_MODES,
   OUTCOME_META,
@@ -237,7 +238,7 @@ export default function ApplicationDetail() {
         </div>
 
         {/* Meta strip */}
-        <div className="grid grid-cols-2 gap-px border-t border-gray-200/70 bg-gray-200/60 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-px border-t border-gray-200/70 bg-gray-200/60 sm:grid-cols-5">
           <MetaCell
             label="Submitted"
             value={app.submittedAt ? fmtDate(app.submittedAt) : "Not recorded"}
@@ -250,6 +251,7 @@ export default function ApplicationDetail() {
             value={app.responseReceived ? "Received" : "Awaiting"}
             tone={app.responseReceived ? "green" : undefined}
           />
+          <ResponseTimeMeta app={app} />
           <MetaCell label="Salary" value={salary ?? "—"} icon={salary ? Banknote : undefined} />
         </div>
       </Card>
@@ -364,6 +366,8 @@ export default function ApplicationDetail() {
                     </dl>
                   </CardContent>
                 </Card>
+
+                {app.imported && <ImportedJobCard app={app} />}
               </div>
 
               <Card className="h-fit">
@@ -719,11 +723,149 @@ function MetaCell({
   );
 }
 
+/**
+ * Waiting-time indicator for the meta strip: the running wait with its
+ * health recommendation while an employer response is pending, and the
+ * recorded time-to-response once one arrived. Purely informational —
+ * application status and outcome are never changed by waiting times.
+ */
+function ResponseTimeMeta({ app }: { app: Application }) {
+  const summary = awaitingResponseSummary(app);
+
+  if (summary.awaiting && summary.days !== null && summary.health) {
+    const meta = RESPONSE_HEALTH[summary.health];
+    return (
+      <MetaCell
+        label="Response time"
+        value={formatWaitingLabel(summary.days)}
+        sub={meta.description}
+        tone={summary.health === "normal" ? undefined : "amber"}
+      />
+    );
+  }
+
+  if (summary.awaiting) {
+    // Submitted, awaiting, but the real submission date was never recorded.
+    return <MetaCell label="Response time" value="—" sub="Waiting time unknown" />;
+  }
+
+  const responseDays = timeToResponseDays(app);
+  if (app.responseReceived) {
+    return responseDays === null ? (
+      <MetaCell label="Response time" value="—" sub="Response date not recorded" />
+    ) : (
+      <MetaCell
+        label="Response time"
+        value={`${responseDays} days`}
+        sub="From submission to response"
+        tone="green"
+      />
+    );
+  }
+
+  if (app.outcome !== null) {
+    return <MetaCell label="Response time" value="—" sub="Process concluded" />;
+  }
+  return <MetaCell label="Response time" value="—" sub="Not submitted yet" />;
+}
+
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{label}</dt>
       <dd className="mt-1 text-[13.5px] font-medium text-gray-800">{value}</dd>
+    </div>
+  );
+}
+
+/** Imported job-advertisement details — shown only when the application was
+ *  created through JSON import, and only for information that exists. */
+function ImportedJobCard({ app }: { app: Application }) {
+  const d = app.imported;
+  if (!d) return null;
+
+  const facts: Array<{ label: string; value: string }> = [];
+  if (d.workArrangement) facts.push({ label: "Work arrangement", value: d.workArrangement });
+  if (d.employmentType) facts.push({ label: "Employment type", value: d.employmentType });
+  if (d.salary) facts.push({ label: "Salary", value: d.salary });
+  if (d.publishedAt) facts.push({ label: "Published", value: fmtDate(d.publishedAt) });
+  if (d.applicationDeadline) facts.push({ label: "Deadline", value: fmtDate(d.applicationDeadline) });
+
+  const lists: Array<{ title: string; items: string[] }> = [];
+  if (d.requirements?.length) lists.push({ title: "Requirements", items: d.requirements });
+  if (d.qualifications?.length) lists.push({ title: "Qualifications", items: d.qualifications });
+  if (d.languageRequirements?.length) lists.push({ title: "Language requirements", items: d.languageRequirements });
+
+  return (
+    <Card>
+      <CardHeader
+        title="Imported job details"
+        description="Information carried over from the job advertisement"
+      />
+      <CardContent className="space-y-5 pt-4">
+        {d.description && (
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Job description</p>
+            <p className="mt-1.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-gray-700">{d.description}</p>
+          </div>
+        )}
+
+        {facts.length > 0 && (
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+            {facts.map((fact) => (
+              <Detail key={fact.label} label={fact.label} value={fact.value} />
+            ))}
+          </dl>
+        )}
+
+        {(app.jobUrl || d.canonicalUrl) && (
+          <div className="flex flex-wrap gap-2">
+            {app.jobUrl && (
+              <a href={app.jobUrl} target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-80">
+                <Chip className="text-cobalt-600">
+                  <ExternalLink className="size-3.5" />
+                  Original advertisement
+                </Chip>
+              </a>
+            )}
+            {d.canonicalUrl && (
+              <a href={d.canonicalUrl} target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-80">
+                <Chip className="text-cobalt-600">
+                  <ExternalLink className="size-3.5" />
+                  Canonical URL
+                </Chip>
+              </a>
+            )}
+          </div>
+        )}
+
+        {lists.map((list) => (
+          <ImportedStringList key={list.title} title={list.title} items={list.items} />
+        ))}
+
+        {d.notes && (
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Imported notes</p>
+            <p className="mt-1.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-gray-700">{d.notes}</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ImportedStringList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{title}</p>
+      <ul className="mt-2 space-y-1.5">
+        {items.map((item, i) => (
+          <li key={i} className="flex gap-2.5 text-[13.5px] leading-relaxed text-gray-700">
+            <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-cobalt-300" />
+            <span className="min-w-0">{item}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
