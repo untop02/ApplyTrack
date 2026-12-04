@@ -90,6 +90,7 @@ export function ConfirmModal({
   description,
   confirmLabel = "Delete",
   danger = true,
+  note = "This action can't be undone.",
 }: {
   open: boolean;
   onClose: () => void;
@@ -98,6 +99,8 @@ export function ConfirmModal({
   description: string;
   confirmLabel?: string;
   danger?: boolean;
+  /** Small print under the description. */
+  note?: string;
 }) {
   return (
     <Modal
@@ -132,7 +135,7 @@ export function ConfirmModal({
       }
     >
       <p className="text-sm leading-relaxed text-gray-600">
-        This action can't be undone.
+        {note}
       </p>
     </Modal>
   );

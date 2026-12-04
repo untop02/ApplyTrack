@@ -328,6 +328,7 @@ export function buildApplicationInput(job: ImportedJob): ApplicationInput {
     responseReceived: false,
     outcome: null,
     priority: "medium",
+    deadline: job.applicationDeadline ?? undefined,
     imported: importedDetails(job, workMode),
   };
 }
@@ -355,7 +356,10 @@ function labelKey(value: string): string {
  * match (jobUrl or canonicalUrl, either side) means the same advertisement,
  * otherwise an identical company + position pair is a likely duplicate.
  */
-export function findDuplicate(job: ImportedJob, existing: Application[]): DuplicateMatch | null {
+export function findDuplicate(
+  job: Pick<ImportedJob, "company" | "position" | "jobUrl" | "canonicalUrl">,
+  existing: Application[],
+): DuplicateMatch | null {
   const urls = new Set<string>();
   for (const url of [job.jobUrl, job.canonicalUrl]) {
     const normalized = normalizeUrl(url);

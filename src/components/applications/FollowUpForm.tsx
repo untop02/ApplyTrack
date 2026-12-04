@@ -6,6 +6,7 @@ import { Field, Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { FOLLOW_UP_TYPES } from "@/lib/constants";
+import { fmtDate } from "@/lib/utils";
 import { useStore } from "@/store/StoreContext";
 import type { FollowUp, FollowUpType } from "@/types";
 
@@ -37,12 +38,12 @@ export function FollowUpForm({
 
   useEffect(() => {
     if (!open) return;
-    setApplicationId(initial?.applicationId ?? defaultApplicationId ?? data.applications[0]?.id ?? "");
+    setApplicationId(initial?.applicationId ?? defaultApplicationId ?? "");
     setType(initial?.type ?? "email");
     setDueAt(initial ? initial.dueAt.slice(0, 10) : (defaultDueAt ?? format(new Date(), "yyyy-MM-dd")));
     setNote(initial?.note ?? "");
     setError(null);
-  }, [open, initial, defaultApplicationId, defaultDueAt, data.applications]);
+  }, [open, initial, defaultApplicationId, defaultDueAt]);
 
   const appOptions = useMemo(
     () =>
@@ -64,7 +65,7 @@ export function FollowUpForm({
       toast({ title: "Follow-up updated" });
     } else {
       addFollowUp({ applicationId, type, dueAt: due, note: note.trim() || undefined });
-      toast({ title: "Follow-up added", description: `Due ${format(new Date(due), "MMM d")}` });
+      toast({ title: "Follow-up added", description: `Due ${fmtDate(due)}` });
     }
     onSaved?.();
     onClose();
@@ -87,10 +88,10 @@ export function FollowUpForm({
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Application" error={error ?? undefined} className="sm:col-span-2">
-          <Select value={applicationId || null} onChange={setApplicationId} options={appOptions} placeholder="Select an application…" />
+          <Select ariaLabel="Application" value={applicationId || null} onChange={setApplicationId} options={appOptions} placeholder="Select an application…" />
         </Field>
         <Field label="Type">
-          <Select value={type} onChange={(v) => setType(v as FollowUpType)} options={FOLLOW_UP_TYPES.map((t) => ({ value: t.value, label: t.label }))} />
+          <Select ariaLabel="Type" value={type} onChange={(v) => setType(v as FollowUpType)} options={FOLLOW_UP_TYPES.map((t) => ({ value: t.value, label: t.label }))} />
         </Field>
         <Field label="Due date">
           <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />

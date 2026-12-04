@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Briefcase, Gift, Hourglass, Info, Send } from "lucide-react";
+import { Briefcase, Gift, Hourglass, Info, MessageSquareReply, Send, Timer, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -14,8 +14,11 @@ import {
   funnelStages,
   hasSubmissionDates,
   personalMetrics,
+  searchInsights,
   stateDistribution,
   timelineSeries,
+  weeksSinceFirstSubmission,
+  type SourceRow,
 } from "@/lib/analytics";
 import { OUTCOMES, STAGES, STAGE_META, STATE_META, currentState, type CurrentState } from "@/lib/constants";
 import { useStore } from "@/store/StoreContext";
@@ -33,14 +36,16 @@ export default function Analytics() {
   const { data } = useStore();
   const navigate = useNavigate();
   const [period, setPeriod] = useState("90");
-  const weeks = period === "all" ? 24 : period === "365" ? 24 : period === "182" ? 16 : 8;
-
   const apps = data.applications;
+  // Weeks shown per period: 30D ≈ 5, 90D ≈ 13, 6M ≈ 26, 12M = 52, All = back to the first submission.
+  const weeks = period === "all" ? weeksSinceFirstSubmission(apps) : Math.ceil(Number(period) / 7);
   const metrics = useMemo(() => personalMetrics(data), [data]);
   const datesEntered = useMemo(() => hasSubmissionDates(apps), [apps]);
   const trend = useMemo(() => timelineSeries(apps, weeks), [apps, weeks]);
   const donut = useMemo(() => stateDistribution(apps), [apps]);
   const funnel = useMemo(() => funnelStages(apps), [apps]);
+  const insights = useMemo(() => searchInsights(apps), [apps]);
+  const pct = (rate: number | null) => (rate === null ? "—" : `${Math.round(rate * 100)}%`);
 
   const byState = useMemo(() => {
     const rows: Array<{ key: CurrentState | "submitted"; label: string; dot: string }> = [
@@ -86,7 +91,7 @@ export default function Analytics() {
       {/* Headline metrics */}
       <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StaggerItem>
-          <KpiCard label="Tracked applications" value={metrics.tracked} hint="All time" icon={Briefcase} />
+          <KpiCard label="All applications" value={metrics.tracked} hint="All time" icon={Briefcase} />
         </StaggerItem>
         <StaggerItem>
           <KpiCard label="Submitted" value={metrics.submitted} hint="Confirmed sent" icon={Send} iconTint="bg-cobalt-50 text-cobalt-600" />
@@ -98,6 +103,42 @@ export default function Analytics() {
           <KpiCard label="Offers" value={metrics.offers} hint="All time" icon={Gift} iconTint="bg-emerald-50 text-emerald-600" />
         </StaggerItem>
       </Stagger>
+
+      {/* Insights */}
+      {insights.submitted > 0 && (
+        <Card>
+          <CardHeader title="Insights" description="How employers are responding, from what you've recorded" />
+          <CardContent className="pt-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <InsightTile
+                icon={MessageSquareReply}
+                label="Response rate"
+                value={pct(insights.responseRate)}
+                sub={`${insights.responded} of ${insights.submitted} submitted got a reply (incl. rejections)`}
+              />
+              <InsightTile
+                icon={Users}
+                label="Interview rate"
+                value={pct(insights.interviewRate)}
+                sub={`${insights.reachedInterview} of ${insights.submitted} reached an interview`}
+              />
+              <InsightTile
+                icon={Timer}
+                label="Typical time to reply"
+                value={insights.medianDaysToResponse === null ? "—" : `${insights.medianDaysToResponse} d`}
+                sub={
+                  insights.timedResponses === 0
+                    ? "Needs a submission date and a recorded reply"
+                    : `Median of ${insights.timedResponses} ${insights.timedResponses === 1 ? "reply" : "replies"}`
+                }
+              />
+            </div>
+
+            {insights.bySource.length > 0 && <BreakdownTable title="By source" column="Source" rows={insights.bySource} />}
+            {insights.byResume.length > 0 && <BreakdownTable title="By CV version" column="CV version" rows={insights.byResume} />}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Timeline + donut */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -185,6 +226,61 @@ export default function Analytics() {
           </CardContent>
         </Card>
       </div>
+    </div>
+  );
+}
+
+function InsightTile({
+  icon: Icon,
+  label,
+  value,
+  sub,
+}: {
+  icon: typeof Send;
+  label: string;
+  value: string;
+  sub: string;
+}) {
+  return (
+    <div className="rounded-xl border border-gray-200/80 bg-gray-50/50 p-4">
+      <p className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-gray-400">
+        <Icon className="size-3.5" />
+        {label}
+      </p>
+      <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight text-gray-900">{value}</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-gray-500">{sub}</p>
+    </div>
+  );
+}
+
+function BreakdownTable({ title, column, rows }: { title: string; column: string; rows: SourceRow[] }) {
+  const pct = (rate: number) => `${Math.round(rate * 100)}%`;
+  return (
+    <div className="mt-5 overflow-x-auto">
+      <table className="w-full min-w-[420px] text-left text-[13px]">
+        <caption className="mb-2 text-left text-[11.5px] font-semibold uppercase tracking-wider text-gray-400">{title}</caption>
+        <thead>
+          <tr className="border-b border-gray-200 text-[11.5px] font-semibold uppercase tracking-wider text-gray-400">
+            <th scope="col" className="pb-2.5 pr-4">{column}</th>
+            <th scope="col" className="pb-2.5 pr-4 text-right">Submitted</th>
+            <th scope="col" className="pb-2.5 pr-4 text-right">Replies</th>
+            <th scope="col" className="pb-2.5 text-right">Interviews</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100">
+          {rows.map((row) => (
+            <tr key={row.source}>
+              <td className={`py-2.5 pr-4 font-medium ${row.source === "Not recorded" ? "text-gray-400" : "text-gray-800"}`}>{row.source}</td>
+              <td className="py-2.5 pr-4 text-right tabular-nums text-gray-700">{row.submitted}</td>
+              <td className="py-2.5 pr-4 text-right tabular-nums text-gray-700">
+                {row.responses}
+                <span className="ml-1.5 text-gray-400">{pct(row.responses / row.submitted)}</span>
+              </td>
+              <td className="py-2.5 text-right tabular-nums text-gray-700">{row.interviews}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import {
   BellRing,
   CalendarDays,
   Check,
   Ellipsis,
+  AlarmClock,
   Hourglass,
   Mail,
+  Pencil,
   MessageSquare,
   ListTodo,
   Phone,
@@ -25,7 +27,8 @@ import { FollowUpForm } from "@/components/applications/FollowUpForm";
 import { buildFollowUpPlan, type FollowUpRecommendation, type NoActionItem } from "@/lib/followUpRecommendations";
 import { usePageTitle } from "@/hooks/useHooks";
 import { FOLLOW_UP_TYPES } from "@/lib/constants";
-import { cn, daysFromNow, fmtDateShort } from "@/lib/utils";
+import { cn, daysFromNow, fmtDate, fmtDateShort } from "@/lib/utils";
+import { snoozedDueAt } from "@/store/followUpSync";
 import { useStore } from "@/store/StoreContext";
 import type { FollowUp } from "@/types";
 
@@ -38,11 +41,20 @@ const TYPE_ICONS = {
 
 export default function FollowUps() {
   usePageTitle("Follow-ups");
-  const { data, addFollowUp, toggleFollowUp, deleteFollowUp } = useStore();
+  const { data, addFollowUp, updateFollowUp, toggleFollowUp, deleteFollowUp } = useStore();
   const { toast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [formDefaults, setFormDefaults] = useState<{ applicationId?: string; dueAt?: string } | undefined>(undefined);
+  const [editing, setEditing] = useState<FollowUp | null>(null);
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // "/follow-ups?new=1" (command palette) opens the new reminder form.
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setFormDefaults(undefined);
+    setFormOpen(true);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const plan = useMemo(() => buildFollowUpPlan(data), [data]);
 
@@ -103,7 +115,15 @@ export default function FollowUps() {
   const recordItem = (f: FollowUp) => ({
     date: f.dueAt.slice(0, 10),
     company: appOf(f.applicationId)?.company ?? "",
-    node: <FollowUpRow key={f.id} f={f} app={appOf(f.applicationId)} onToggle={complete} onDelete={onDelete} />,
+    node: <FollowUpRow
+        key={f.id}
+        f={f}
+        app={appOf(f.applicationId)}
+        onToggle={complete}
+        onDelete={onDelete}
+        onEdit={setEditing}
+        onSnooze={snooze}
+      />,
   });
   const recItem = (rec: FollowUpRecommendation) => ({
     date: rec.date,
@@ -192,7 +212,15 @@ export default function FollowUps() {
           {groups.done.length > 0 && (
             <Section title="Completed" count={groups.done.length} muted>
               {groups.done.map((f) => (
-                <FollowUpRow key={f.id} f={f} app={appOf(f.applicationId)} onToggle={complete} onDelete={onDelete} />
+                <FollowUpRow
+        key={f.id}
+        f={f}
+        app={appOf(f.applicationId)}
+        onToggle={complete}
+        onDelete={onDelete}
+        onEdit={setEditing}
+        onSnooze={snooze}
+      />
               ))}
             </Section>
           )}
@@ -205,12 +233,24 @@ export default function FollowUps() {
         defaultApplicationId={formDefaults?.applicationId}
         defaultDueAt={formDefaults?.dueAt}
       />
+      <FollowUpForm open={editing !== null} onClose={() => setEditing(null)} initial={editing ?? undefined} />
     </div>
   );
 
+  function snooze(f: FollowUp, days: number) {
+    const dueAt = snoozedDueAt(f.dueAt, days);
+    const previous = f.dueAt;
+    updateFollowUp(f.id, { dueAt });
+    toast({
+      title: `Snoozed until ${fmtDate(dueAt)}`,
+      description: appOf(f.applicationId)?.company,
+      action: { label: "Undo", onClick: () => updateFollowUp(f.id, { dueAt: previous }) },
+    });
+  }
+
   function onDelete(f: FollowUp) {
-    deleteFollowUp(f.id);
-    toast({ title: "Follow-up deleted", variant: "info" });
+    const undo = deleteFollowUp(f.id);
+    toast({ title: "Follow-up deleted", variant: "info", action: { label: "Undo", onClick: undo } });
   }
 }
 
@@ -254,11 +294,15 @@ function FollowUpRow({
   app,
   onToggle,
   onDelete,
+  onEdit,
+  onSnooze,
 }: {
   f: FollowUp;
   app: ReturnType<typeof useStore>["data"]["applications"][number] | undefined;
   onToggle: (f: FollowUp) => void;
   onDelete: (f: FollowUp) => void;
+  onEdit: (f: FollowUp) => void;
+  onSnooze: (f: FollowUp, days: number) => void;
 }) {
   const TypeIcon = TYPE_ICONS[f.type];
   const days = daysFromNow(f.dueAt);
@@ -343,7 +387,15 @@ function FollowUpRow({
             </button>
           )}
           items={[
-            { label: done ? "Reopen" : "Mark as done", onSelect: () => onToggle(f) },
+            { label: done ? "Reopen" : "Mark as done", icon: <Check />, onSelect: () => onToggle(f) },
+            { label: "Edit…", icon: <Pencil />, onSelect: () => onEdit(f) },
+            ...(done
+              ? []
+              : [
+                  { label: "Snooze 1 day", icon: <AlarmClock />, separatorBefore: true, onSelect: () => onSnooze(f, 1) },
+                  { label: "Snooze 3 days", onSelect: () => onSnooze(f, 3) },
+                  { label: "Snooze 1 week", onSelect: () => onSnooze(f, 7) },
+                ]),
             { label: "Delete", icon: <Trash2 />, danger: true, separatorBefore: true, onSelect: () => onDelete(f) },
           ]}
         />

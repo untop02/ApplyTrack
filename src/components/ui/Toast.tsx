@@ -10,10 +10,24 @@ interface ToastItem {
   title: string;
   description?: string;
   variant: ToastVariant;
+  action?: ToastAction;
+}
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface ToastOptions {
+  title: string;
+  description?: string;
+  variant?: ToastVariant;
+  /** Optional inline button, e.g. "Undo". Clicking it also dismisses the toast. */
+  action?: ToastAction;
 }
 
 interface ToastApi {
-  toast: (t: { title: string; description?: string; variant?: ToastVariant }) => void;
+  toast: (t: ToastOptions) => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -36,12 +50,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toast = useCallback(
-    ({ title, description, variant = "success" }: { title: string; description?: string; variant?: ToastVariant }) => {
+    ({ title, description, variant = "success", action }: ToastOptions) => {
       const id = uid("toast");
-      setToasts((list) => [...list.slice(-3), { id, title, description, variant }]);
+      setToasts((list) => [...list.slice(-3), { id, title, description, variant, action }]);
       timers.current.set(
         id,
-        setTimeout(() => dismiss(id), 4200),
+        // Toasts with an action (Undo) stay a little longer so there is time to react.
+        setTimeout(() => dismiss(id), action ? 7000 : 4200),
       );
     },
     [dismiss],
@@ -72,6 +87,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <p className="text-[13.5px] font-semibold text-gray-900">{t.title}</p>
                   {t.description && <p className="mt-0.5 text-[12.5px] leading-relaxed text-gray-500">{t.description}</p>}
                 </div>
+                {t.action && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      t.action!.onClick();
+                      dismiss(t.id);
+                    }}
+                    className="-my-1 shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-cobalt-600 transition hover:bg-cobalt-50 hover:text-cobalt-700"
+                  >
+                    {t.action.label}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => dismiss(t.id)}

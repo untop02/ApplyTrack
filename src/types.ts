@@ -32,6 +32,8 @@ export interface Note {
   id: string;
   body: string;
   createdAt: string;
+  /** Set when the note was edited after it was written. */
+  editedAt?: string;
 }
 
 export interface Contact {
@@ -62,6 +64,12 @@ export interface ImportedJobDetails {
   notes?: string;
 }
 
+export interface ApplicationDocuments {
+  /** Free-text label of the CV version used, e.g. "CV 2026-11 (frontend)". */
+  resume?: string;
+  coverLetter?: string;
+}
+
 export interface Application {
   id: string;
   company: string;
@@ -83,13 +91,26 @@ export interface Application {
   jobUrl?: string;
   /** Present when the application was created through JSON import. */
   imported?: ImportedJobDetails;
+  /** What was sent: which CV version and the cover letter text. */
+  documents?: ApplicationDocuments;
   priority: Priority;
+  /**
+   * Last day to apply (YYYY-MM-DD). Null means explicitly "no deadline";
+   * undefined falls back to the imported advert's deadline (see deadlineOf).
+   */
+  deadline?: string | null;
   nextFollowUp?: string;
   notes: Note[];
   contacts: Contact[];
   events: TimelineEvent[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PrepItem {
+  id: string;
+  label: string;
+  done: boolean;
 }
 
 export interface Interview {
@@ -99,8 +120,12 @@ export interface Interview {
   at: string;
   durationMin: number;
   mode: InterviewMode;
+  /** Meeting link (video), address (on-site) or dial-in details (phone). */
+  location?: string;
   interviewers: string[];
   notes?: string;
+  /** Preparation checklist; absent on interviews created before it existed. */
+  prep?: PrepItem[];
   outcome: InterviewOutcome;
 }
 
@@ -123,6 +148,14 @@ export interface Profile {
 export interface Settings {
   reduceMotion: "system" | "reduced" | "full";
   defaultView: "table" | "kanban";
+  /** When the workspace was last exported as a JSON backup. */
+  lastBackupAt?: string;
+  /** "Remind me later" on the backup reminder hides it until this time. */
+  backupReminderSnoozedUntil?: string;
+  /** Colour theme; unset means light, as before the dark theme existed. */
+  theme?: "light" | "dark" | "system";
+  /** Applications to send per week (Monday–Sunday); unset or 0 = no goal. */
+  weeklyGoal?: number;
 }
 
 export interface StoreData {

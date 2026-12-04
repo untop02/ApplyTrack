@@ -6,6 +6,8 @@ import { Field, Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { INTERVIEW_MODES, INTERVIEW_STAGES } from "@/lib/constants";
+import { fmtDateTime } from "@/lib/utils";
+import { LOCATION_FIELD, defaultPrep } from "@/lib/interviewPrep";
 import { useStore } from "@/store/StoreContext";
 import type { Interview, InterviewInput, InterviewMode } from "@/types";
 
@@ -36,11 +38,14 @@ export function InterviewForm({
   const [mode, setMode] = useState<InterviewMode>("video");
   const [interviewers, setInterviewers] = useState("");
   const [notes, setNotes] = useState("");
+  const [location, setLocation] = useState("");
+  const [withPrep, setWithPrep] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setApplicationId(initial?.applicationId ?? defaultApplicationId ?? data.applications[0]?.id ?? "");
+    // No silent default: picking the wrong application would move it to the interview stage.
+    setApplicationId(initial?.applicationId ?? defaultApplicationId ?? "");
     setStage(initial?.stage ?? INTERVIEW_STAGES[0]!);
     setDate(initial ? format(new Date(initial.at), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"));
     setTime(initial ? format(new Date(initial.at), "HH:mm") : "10:00");
@@ -48,8 +53,10 @@ export function InterviewForm({
     setMode(initial?.mode ?? "video");
     setInterviewers(initial?.interviewers.join(", ") ?? "");
     setNotes(initial?.notes ?? "");
+    setLocation(initial?.location ?? "");
+    setWithPrep(true);
     setError(null);
-  }, [open, initial, defaultApplicationId, data.applications]);
+  }, [open, initial, defaultApplicationId]);
 
   const appOptions = useMemo(
     () =>
@@ -77,13 +84,14 @@ export function InterviewForm({
         .map((s) => s.trim())
         .filter(Boolean),
       notes: notes.trim() || undefined,
+      location: location.trim() || undefined,
     };
     if (editing && initial) {
       updateInterview(initial.id, input);
       toast({ title: "Interview updated" });
     } else {
-      addInterview(input);
-      toast({ title: "Interview scheduled", description: `${stage} · ${format(new Date(at), "MMM d, h:mm a")}` });
+      addInterview(withPrep ? { ...input, prep: defaultPrep(mode) } : input);
+      toast({ title: "Interview scheduled", description: `${stage} · ${fmtDateTime(at)}` });
     }
     onSaved?.();
     onClose();
@@ -106,13 +114,18 @@ export function InterviewForm({
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Application" error={error ?? undefined} className="sm:col-span-2">
-          <Select value={applicationId || null} onChange={setApplicationId} options={appOptions} placeholder="Select an application…" />
+          <Select ariaLabel="Application" value={applicationId || null} onChange={(v) => { setApplicationId(v); setError(null); }} options={appOptions} placeholder="Select an application…" />
         </Field>
         <Field label="Stage">
-          <Select value={stage} onChange={setStage} options={INTERVIEW_STAGES.map((s) => ({ value: s, label: s }))} />
+          <Select
+            ariaLabel="Interview stage"
+            value={stage}
+            onChange={setStage}
+            options={(INTERVIEW_STAGES.includes(stage) ? INTERVIEW_STAGES : [stage, ...INTERVIEW_STAGES]).map((s) => ({ value: s, label: s }))}
+          />
         </Field>
         <Field label="Mode">
-          <Select value={mode} onChange={(v) => setMode(v as InterviewMode)} options={INTERVIEW_MODES.map((m) => ({ value: m.value, label: m.label }))} />
+          <Select ariaLabel="Mode" value={mode} onChange={(v) => setMode(v as InterviewMode)} options={INTERVIEW_MODES.map((m) => ({ value: m.value, label: m.label }))} />
         </Field>
         <Field label="Date">
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -121,14 +134,36 @@ export function InterviewForm({
           <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         </Field>
         <Field label="Duration">
-          <Select value={duration} onChange={setDuration} options={DURATIONS.map((d) => ({ value: d, label: `${d} min` }))} />
+          <Select
+            ariaLabel="Duration"
+            value={duration}
+            onChange={setDuration}
+            options={(DURATIONS.includes(duration) ? DURATIONS : [...DURATIONS, duration])
+              .sort((a, b) => Number(a) - Number(b))
+              .map((d) => ({ value: d, label: `${d} min` }))}
+          />
         </Field>
         <Field label="Interviewers" hint="Comma separated">
           <Input value={interviewers} onChange={(e) => setInterviewers(e.target.value)} placeholder="Sarah Miles, David Chen" />
         </Field>
+        <Field label={LOCATION_FIELD[mode].label} className="sm:col-span-2">
+          <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={LOCATION_FIELD[mode].placeholder} />
+        </Field>
         <Field label="Notes" className="sm:col-span-2">
           <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Prep notes, questions to ask…" />
         </Field>
+        {!editing && (
+          <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-gray-700 sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={withPrep}
+              onChange={(e) => setWithPrep(e.target.checked)}
+              className="size-4 rounded border-gray-300 accent-cobalt-600"
+            />
+            Add a preparation checklist
+            <span className="text-xs text-gray-400">— research, examples, questions to ask…</span>
+          </label>
+        )}
       </div>
     </Modal>
   );

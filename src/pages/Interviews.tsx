@@ -1,13 +1,15 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   CalendarPlus,
+  CalendarCheck,
   CircleCheck,
   CircleX,
   Clock,
   Ellipsis,
   MapPin,
+  Pencil,
   Phone,
   Trash2,
   Users,
@@ -23,22 +25,34 @@ import { useToast } from "@/components/ui/Toast";
 import { InterviewForm } from "@/components/applications/InterviewForm";
 import { usePageTitle } from "@/hooks/useHooks";
 import { INTERVIEW_MODES } from "@/lib/constants";
+import { downloadInterviewIcs } from "@/lib/ics";
+import { InterviewExtras } from "@/components/interviews/InterviewExtras";
 import { cn, daysFromNow, fmtDate, fmtMonth, fmtTime, relativeDays } from "@/lib/utils";
 import { useStore } from "@/store/StoreContext";
 import type { Interview } from "@/types";
 
 export default function Interviews() {
   usePageTitle("Interviews");
-  const { data, updateInterview, deleteInterview } = useStore();
+  const { data, updateInterview, deleteInterview, setOutcome } = useStore();
   const { toast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // "/interviews?new=1" (command palette) opens the scheduling form.
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setFormOpen(true);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
+  const [editing, setEditing] = useState<Interview | null>(null);
 
-  const { upcoming, past } = useMemo(() => {
-    const now = Date.now();
+  const { upcoming, awaitingOutcome, past } = useMemo(() => {
+    const nowIso = new Date().toISOString();
     const sorted = data.interviews.slice().sort((a, b) => a.at.localeCompare(b.at));
     return {
-      upcoming: sorted.filter((i) => i.outcome === "pending" && i.at >= new Date(now).toISOString()),
-      past: sorted.filter((i) => !(i.outcome === "pending" && i.at >= new Date(now).toISOString())).reverse(),
+      upcoming: sorted.filter((i) => i.outcome === "pending" && i.at >= nowIso),
+      // Already happened but no result recorded yet — surfaced so it isn't forgotten.
+      awaitingOutcome: sorted.filter((i) => i.outcome === "pending" && i.at < nowIso).reverse(),
+      past: sorted.filter((i) => i.outcome !== "pending").reverse(),
     };
   }, [data.interviews]);
 
@@ -46,9 +60,22 @@ export default function Interviews() {
 
   const mark = (interview: Interview, outcome: Interview["outcome"]) => {
     updateInterview(interview.id, { outcome });
+    const app = appOf(interview.applicationId);
+    // A failed interview usually ends the process — offer to record that too (never automatic).
+    const offerReject = outcome === "failed" && app && app.outcome === null;
     toast({
       title: outcome === "passed" ? "Marked as passed" : outcome === "failed" ? "Marked as failed" : "Marked as pending",
+      description: offerReject ? `Did ${app.company} end the process?` : undefined,
       variant: outcome === "failed" ? "info" : "success",
+      action: offerReject
+        ? {
+            label: "Mark rejected",
+            onClick: () => {
+              setOutcome(app.id, "rejected");
+              toast({ title: "Application marked as rejected", description: `${app.company} — ${app.position}`, variant: "info" });
+            },
+          }
+        : undefined,
     });
   };
 
@@ -58,7 +85,8 @@ export default function Interviews() {
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-gray-900">Interviews</h1>
           <p className="mt-1 text-[13px] text-gray-500">
-            {upcoming.length} upcoming · {past.length} completed
+            {upcoming.length} upcoming
+            {awaitingOutcome.length > 0 && ` · ${awaitingOutcome.length} awaiting outcome`} · {past.length} completed
           </p>
         </div>
         <Button onClick={() => setFormOpen(true)}>
@@ -104,7 +132,8 @@ export default function Interviews() {
                   const days = daysFromNow(interview.at);
                   return (
                     <StaggerItem key={interview.id}>
-                      <Card interactive className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+                      <Card className="p-4">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                         <div className="flex w-full items-center gap-4 sm:w-auto">
                           <div className="grid w-14 shrink-0 place-items-center rounded-xl border border-gray-200 bg-gray-50 py-2.5">
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
@@ -158,6 +187,7 @@ export default function Interviews() {
                             )}
                           </p>
                           {interview.notes && <p className="mt-1.5 text-xs leading-relaxed text-gray-500">{interview.notes}</p>}
+                          <InterviewExtras interview={interview} upcoming />
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <span
@@ -176,15 +206,18 @@ export default function Interviews() {
                               </Button>
                             )}
                             items={[
-                              { label: "Mark as passed", icon: <CircleCheck />, onSelect: () => mark(interview, "passed") },
+                              { label: "Edit details", icon: <Pencil />, onSelect: () => setEditing(interview) },
+                              { label: "Add to calendar (.ics)", icon: <CalendarCheck />, onSelect: () => downloadInterviewIcs(interview, app) },
+                              { label: "Mark as passed", icon: <CircleCheck />, separatorBefore: true, onSelect: () => mark(interview, "passed") },
                               { label: "Mark as failed", icon: <CircleX />, onSelect: () => mark(interview, "failed") },
                               { label: "Delete", icon: <Trash2 />, danger: true, separatorBefore: true, onSelect: () => {
-                                deleteInterview(interview.id);
-                                toast({ title: "Interview removed", variant: "info" });
+                                const undo = deleteInterview(interview.id);
+                                toast({ title: "Interview removed", variant: "info", action: { label: "Undo", onClick: undo } });
                               } },
                             ]}
                           />
                         </div>
+                      </div>
                       </Card>
                     </StaggerItem>
                   );
@@ -192,6 +225,49 @@ export default function Interviews() {
               </Stagger>
             )}
           </section>
+
+          {/* Awaiting outcome */}
+          {awaitingOutcome.length > 0 && (
+            <section>
+              <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wider text-gray-500">
+                Awaiting outcome
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-700">
+                  {awaitingOutcome.length}
+                </span>
+              </h2>
+              <Card className="divide-y divide-gray-100 border-amber-200/80">
+                {awaitingOutcome.map((interview) => {
+                  const app = appOf(interview.applicationId);
+                  return (
+                    <div key={interview.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:gap-4">
+                      <div className="flex min-w-0 flex-1 items-center gap-4">
+                        <p className="w-24 shrink-0 text-xs font-medium text-gray-500">{fmtDate(interview.at)}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-medium text-gray-800">{interview.stage}</p>
+                          {app && (
+                            <Link to={`/applications/${app.id}`} className="truncate text-xs text-gray-400 transition hover:text-cobalt-700">
+                              {app.company} — {app.position}
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="mr-1 text-xs text-gray-400">How did it go?</span>
+                        <Button size="sm" variant="secondary" onClick={() => mark(interview, "passed")}>
+                          <CircleCheck className="size-4 text-emerald-600" />
+                          Passed
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => mark(interview, "failed")}>
+                          <CircleX className="size-4 text-red-500" />
+                          Didn't pass
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </Card>
+            </section>
+          )}
 
           {/* Past */}
           {past.length > 0 && (
@@ -245,12 +321,13 @@ export default function Interviews() {
                           </button>
                         )}
                         items={[
-                          { label: "Mark as passed", icon: <CircleCheck />, onSelect: () => mark(interview, "passed") },
+                          { label: "Edit details", icon: <Pencil />, onSelect: () => setEditing(interview) },
+                          { label: "Mark as passed", icon: <CircleCheck />, separatorBefore: true, onSelect: () => mark(interview, "passed") },
                           { label: "Mark as failed", icon: <CircleX />, onSelect: () => mark(interview, "failed") },
                           { label: "Mark as pending", onSelect: () => mark(interview, "pending") },
                           { label: "Delete", icon: <Trash2 />, danger: true, separatorBefore: true, onSelect: () => {
-                            deleteInterview(interview.id);
-                            toast({ title: "Interview removed", variant: "info" });
+                            const undo = deleteInterview(interview.id);
+                            toast({ title: "Interview removed", variant: "info", action: { label: "Undo", onClick: undo } });
                           } },
                         ]}
                       />
@@ -264,6 +341,7 @@ export default function Interviews() {
       )}
 
       <InterviewForm open={formOpen} onClose={() => setFormOpen(false)} />
+      <InterviewForm open={editing !== null} onClose={() => setEditing(null)} initial={editing ?? undefined} />
     </div>
   );
 }

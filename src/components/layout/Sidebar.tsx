@@ -4,6 +4,7 @@ import {
   BellRing,
   Briefcase,
   CalendarDays,
+  FileText,
   LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
@@ -23,6 +24,7 @@ const NAV = [
   { to: "/interviews", label: "Interviews", icon: CalendarDays },
   { to: "/follow-ups", label: "Follow-ups", icon: BellRing },
   { to: "/analytics", label: "Analytics", icon: TrendingUp },
+  { to: "/report", label: "Report", icon: FileText },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 

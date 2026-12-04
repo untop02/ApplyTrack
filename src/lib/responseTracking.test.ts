@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createInitialData } from "@/data/initial";
 import {
   awaitingResponseSummary,
   classifyResponseHealth,
@@ -6,6 +7,7 @@ import {
   isAwaitingResponse,
   RESPONSE_HEALTH,
   RESPONSE_HEALTH_THRESHOLDS,
+  staleApplications,
   summarizeResponseTracking,
   timeToResponseDays,
   waitingDays,
@@ -285,5 +287,23 @@ describe("honesty guards", () => {
     waitingDays(app, NOW);
     classifyResponseHealth(9);
     expect(app).toEqual(before);
+  });
+});
+
+describe("staleApplications", () => {
+  const base = createInitialData().applications[0]!;
+  const now = new Date("2026-12-04T12:00:00");
+  const at = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+
+  it("lists only awaiting applications waiting 42+ days, longest first", () => {
+    const apps = [
+      { ...base, id: "a", submittedAt: at(50) },
+      { ...base, id: "b", submittedAt: at(41) },
+      { ...base, id: "c", submittedAt: at(90) },
+      { ...base, id: "d", submittedAt: at(60), responseReceived: true },
+      { ...base, id: "e", submittedAt: at(60), outcome: "rejected" as const },
+      { ...base, id: "f", submittedAt: null },
+    ];
+    expect(staleApplications(apps, now).map((a) => a.id)).toEqual(["c", "a"]);
   });
 });

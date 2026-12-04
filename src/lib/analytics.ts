@@ -1,5 +1,7 @@
-import { format, parseISO, startOfWeek, subDays } from "date-fns";
+import { differenceInCalendarWeeks, endOfDay, format, parseISO, startOfWeek, subDays } from "date-fns";
 import { OUTCOME_META, STAGE_META, STATE_META, currentState, type CurrentState } from "@/lib/constants";
+import { responseDate, timeToResponseDays } from "@/lib/responseTracking";
+import { deadlineOf, isToApply } from "@/lib/deadlines";
 import type { Application, FollowUp, Interview, StoreData, TimelineEvent } from "@/types";
 
 /* ── Metrics ─────────────────────────────────────────── */
@@ -63,26 +65,36 @@ export interface FunnelStageCount {
   color: string;
 }
 
+/**
+ * Furthest stage a submitted application genuinely reached (1–4), or 0.
+ * Concluding keeps the stage, so a rejection after an interview still
+ * counts as having reached the interview stage.
+ */
+export function furthestStageOrder(a: Application): number {
+  return a.status === "submitted" ? STAGE_META[a.stage].order : 0;
+}
+
 /** How far submitted applications have progressed. */
 export function funnelStages(apps: Application[]): FunnelStageCount[] {
-  const reached = (a: Application, states: CurrentState[]) => states.includes(currentState(a));
+  const reached = (order: number) => apps.filter((a) => furthestStageOrder(a) >= order).length;
   return [
     {
       id: "awaiting_response",
-      label: STAGE_META.awaiting_response.label,
+      // Every submitted application starts here, so this bar is "Submitted".
+      label: "Submitted",
       count: apps.filter((a) => a.status === "submitted").length,
       color: STAGE_META.awaiting_response.hex,
     },
     {
       id: "screening",
       label: STAGE_META.screening.label,
-      count: apps.filter((a) => reached(a, ["screening", "interview", "offer"])).length,
+      count: reached(STAGE_META.screening.order),
       color: STAGE_META.screening.hex,
     },
     {
       id: "interview",
       label: STAGE_META.interview.label,
-      count: apps.filter((a) => reached(a, ["interview", "offer"])).length,
+      count: reached(STAGE_META.interview.order),
       color: STAGE_META.interview.hex,
     },
     {
@@ -108,12 +120,14 @@ export interface TrendPoint {
 }
 
 /** Weekly buckets ending today, counted from real submission dates and response events. */
-export function timelineSeries(apps: Application[], weeks: number): TrendPoint[] {
-  const now = new Date();
+export function timelineSeries(apps: Application[], weeks: number, now = new Date()): TrendPoint[] {
   const buckets: TrendPoint[] = [];
+  // One response per application (its first recorded reply), not one per toggle.
+  const responses = apps.map(responseDate).filter((d): d is Date => d !== null);
   for (let i = weeks - 1; i >= 0; i--) {
-    const end = subDays(startOfWeek(now, { weekStartsOn: 1 }), i * 7 - 6);
-    const start = subDays(end, 6);
+    // Monday 00:00 … Sunday 23:59:59.999 — the whole Sunday belongs to the week.
+    const start = subDays(startOfWeek(now, { weekStartsOn: 1 }), i * 7);
+    const end = endOfDay(subDays(start, -6));
     buckets.push({
       label: format(start, "d.M"),
       date: format(start, "yyyy-MM-dd"),
@@ -126,14 +140,105 @@ export function timelineSeries(apps: Application[], weeks: number): TrendPoint[]
         const at = parseISO(a.submittedAt);
         if (at >= start && at <= end) b.applications++;
       }
-      for (const ev of a.events) {
-        if (ev.kind !== "response") continue;
-        const at = parseISO(ev.at);
-        if (at >= start && at <= end) b.responses++;
-      }
     }
+    b.responses = responses.filter((at) => at >= start && at <= end).length;
   }
   return buckets;
+}
+
+/** Weeks the "All" period should span: back to the first submission (4–104 weeks). */
+export function weeksSinceFirstSubmission(apps: Application[], now = new Date()): number {
+  const dates = apps.map((a) => a.submittedAt).filter((d): d is string => d !== null);
+  if (dates.length === 0) return 12;
+  const first = parseISO(dates.reduce((min, d) => (d < min ? d : min)));
+  const weeks = differenceInCalendarWeeks(now, first, { weekStartsOn: 1 }) + 1;
+  return Math.min(Math.max(weeks, 4), 104);
+}
+
+/* ── Insights ────────────────────────────────────────── */
+
+export interface SourceRow {
+  source: string;
+  submitted: number;
+  responses: number;
+  interviews: number;
+}
+
+export interface SearchInsights {
+  submitted: number;
+  /** Submitted applications with any reply (incl. rejections). */
+  responded: number;
+  responseRate: number | null;
+  reachedInterview: number;
+  interviewRate: number | null;
+  /** Median calendar days from submission to first reply, where both dates are known. */
+  medianDaysToResponse: number | null;
+  /** How many applications the median is based on. */
+  timedResponses: number;
+  bySource: SourceRow[];
+  /** Same breakdown by the CV version recorded under "Documents sent"; empty when none recorded. */
+  byResume: SourceRow[];
+}
+
+/** True when the employer has replied in any recorded way. */
+export function hasResponse(a: Application): boolean {
+  return (
+    a.responseReceived ||
+    furthestStageOrder(a) > STAGE_META.awaiting_response.order ||
+    a.outcome === "rejected" ||
+    a.outcome === "offer"
+  );
+}
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = values.slice().sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
+}
+
+export function searchInsights(apps: Application[]): SearchInsights {
+  const submitted = apps.filter((a) => a.status === "submitted");
+  const responded = submitted.filter(hasResponse).length;
+  const reachedInterview = submitted.filter((a) => furthestStageOrder(a) >= STAGE_META.interview.order).length;
+  const days = submitted.map(timeToResponseDays).filter((d): d is number => d !== null);
+
+  const bySource = breakdown(submitted, (a) => a.source);
+  const byResume = submitted.some((a) => a.documents?.resume?.trim()) ? breakdown(submitted, (a) => a.documents?.resume) : [];
+
+  const rate = (n: number) => (submitted.length ? n / submitted.length : null);
+  return {
+    submitted: submitted.length,
+    responded,
+    responseRate: rate(responded),
+    reachedInterview,
+    interviewRate: rate(reachedInterview),
+    medianDaysToResponse: median(days),
+    timedResponses: days.length,
+    bySource,
+    byResume,
+  };
+}
+
+const NOT_RECORDED = "Not recorded";
+
+/** Replies and interviews per group (source, CV version…); "Not recorded" last. */
+function breakdown(submitted: Application[], keyOf: (a: Application) => string | undefined): SourceRow[] {
+  const groups = new Map<string, SourceRow>();
+  for (const a of submitted) {
+    const source = keyOf(a)?.trim() || NOT_RECORDED;
+    const row = groups.get(source) ?? { source, submitted: 0, responses: 0, interviews: 0 };
+    row.submitted++;
+    if (hasResponse(a)) row.responses++;
+    if (furthestStageOrder(a) >= STAGE_META.interview.order) row.interviews++;
+    groups.set(source, row);
+  }
+  return [...groups.values()].sort(
+    (a, b) =>
+      Number(a.source === NOT_RECORDED) - Number(b.source === NOT_RECORDED) ||
+      b.submitted - a.submitted ||
+      a.source.localeCompare(b.source),
+  );
 }
 
 /* ── Schedule & activity ─────────────────────────────── */
@@ -143,7 +248,7 @@ export function upcomingSchedule(data: StoreData, limit = 6) {
   const items: Array<{
     id: string;
     at: string;
-    kind: "interview" | "followup";
+    kind: "interview" | "followup" | "deadline";
     title: string;
     application?: Application;
     stage?: string;
@@ -160,6 +265,14 @@ export function upcomingSchedule(data: StoreData, limit = 6) {
     const app = data.applications.find((a) => a.id === f.applicationId);
     if (!app) continue;
     items.push({ id: f.id, at: f.dueAt, kind: "followup", title: `Follow up — ${app.company}`, application: app });
+  }
+  const today = format(now, "yyyy-MM-dd");
+  for (const app of data.applications) {
+    if (!isToApply(app)) continue;
+    const deadline = deadlineOf(app);
+    if (!deadline || deadline < today) continue;
+    // Noon, like other date-only records, so it sorts after the day's morning interviews.
+    items.push({ id: `deadline_${app.id}`, at: `${deadline}T12:00:00`, kind: "deadline", title: `Apply — ${app.company}`, application: app });
   }
 
   return items.sort((a, b) => a.at.localeCompare(b.at)).slice(0, limit);
