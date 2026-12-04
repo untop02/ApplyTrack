@@ -6,7 +6,10 @@ import {
   BellRing,
   Briefcase,
   CalendarDays,
+  CalendarPlus,
   CornerDownLeft,
+  FileDown,
+  FileText,
   LayoutDashboard,
   Plus,
   Search,
@@ -14,6 +17,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { STATE_META, currentState } from "@/lib/constants";
+import { searchApplications, type MatchField } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store/StoreContext";
 
@@ -26,6 +30,10 @@ interface PaletteAction {
 
 const ACTIONS: PaletteAction[] = [
   { id: "new", label: "Add new application", icon: Plus, to: "/applications?new=1" },
+  { id: "new-int", label: "Schedule an interview", icon: CalendarPlus, to: "/interviews?new=1" },
+  { id: "new-fu", label: "Add a follow-up reminder", icon: BellRing, to: "/follow-ups?new=1" },
+  { id: "report", label: "Job-search report (this month)", icon: FileText, to: "/report" },
+  { id: "backup", label: "Back up data (export JSON)", icon: FileDown, to: "/settings#data" },
   { id: "dash", label: "Go to Dashboard", icon: LayoutDashboard, to: "/" },
   { id: "apps", label: "Go to Applications", icon: Briefcase, to: "/applications" },
   { id: "int", label: "Go to Interviews", icon: CalendarDays, to: "/interviews" },
@@ -33,6 +41,17 @@ const ACTIONS: PaletteAction[] = [
   { id: "ana", label: "Go to Analytics", icon: TrendingUp, to: "/analytics" },
   { id: "set", label: "Go to Settings", icon: Settings, to: "/settings" },
 ];
+
+const MATCH_LABEL: Record<MatchField, string> = {
+  company: "Company",
+  position: "Position",
+  location: "Location",
+  source: "Source",
+  note: "Note",
+  contact: "Contact",
+  job: "Job ad",
+  document: "Documents",
+};
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data } = useStore();
@@ -53,18 +72,21 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const actions = ACTIONS.filter((a) => !q || a.label.toLowerCase().includes(q));
+    // With no query, show what you touched last.
     const apps = q
-      ? data.applications
-          .filter((a) => `${a.company} ${a.position}`.toLowerCase().includes(q))
-          .slice(0, 7)
-      : data.applications.slice(0, 5);
+      ? searchApplications(data.applications, query).slice(0, 8)
+      : data.applications
+          .slice()
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+          .slice(0, 5)
+          .map((app) => ({ app, matchedIn: "company" as MatchField, snippet: undefined as string | undefined }));
     return { actions, apps };
   }, [query, data.applications]);
 
   const flat = useMemo(
     () => [
       ...results.actions.map((a) => ({ kind: "action" as const, item: a })),
-      ...results.apps.map((a) => ({ kind: "app" as const, item: a })),
+      ...results.apps.map((h) => ({ kind: "app" as const, item: h.app })),
     ],
     [results],
   );
@@ -129,7 +151,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder="Search applications or jump to a page…"
+                placeholder="Search applications, notes, contacts — or jump to a page…"
                 className="h-12 w-full bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400"
               />
               <kbd className="shrink-0 rounded-md border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10.5px] font-medium text-gray-400">
@@ -170,10 +192,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
               {results.apps.length > 0 && (
                 <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                  Applications
+                  {query.trim() ? "Applications" : "Recently updated"}
                 </p>
               )}
-              {results.apps.map((a) => {
+              {results.apps.map(({ app: a, matchedIn, snippet }) => {
                 cursor++;
                 const i = cursor;
                 const meta = STATE_META[currentState(a)];
@@ -189,9 +211,16 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     )}
                   >
                     <span className={cn("size-2 shrink-0 rounded-full", meta.dot)} />
-                    <span className="min-w-0 flex-1 truncate text-[13.5px]">
-                      <span className="font-semibold text-gray-900">{a.company}</span>
-                      <span className="text-gray-400"> — {a.position}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px]">
+                        <span className="font-semibold text-gray-900">{a.company}</span>
+                        <span className="text-gray-400"> — {a.position}</span>
+                      </span>
+                      {snippet && (
+                        <span className="block truncate text-[11.5px] text-gray-400">
+                          <span className="font-medium text-gray-500">{MATCH_LABEL[matchedIn]}:</span> {snippet}
+                        </span>
+                      )}
                     </span>
                     <span className={cn("shrink-0 text-[11.5px] font-medium", meta.badge.split(" ")[1])}>
                       {meta.label}
@@ -211,7 +240,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <span className="flex items-center gap-1.5">
                 <kbd className="rounded border border-gray-200 bg-surface px-1 font-medium">↵</kbd> open
               </span>
-              <span className="ml-auto">ApplyTrack</span>
+              <span className="ml-auto flex items-center gap-1.5">
+                <kbd className="rounded border border-gray-200 bg-surface px-1 font-medium">?</kbd> all shortcuts
+              </span>
             </div>
           </motion.div>
         </div>

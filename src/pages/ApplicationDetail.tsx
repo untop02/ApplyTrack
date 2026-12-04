@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { format } from "date-fns";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
   Banknote,
   Building2,
+  CalendarCheck,
   CalendarClock,
   CalendarDays,
   CircleCheck,
@@ -17,8 +19,10 @@ import {
   Globe,
   Mail,
   MapPin,
+  Pencil,
   Phone,
   Plus,
+  Send,
   StickyNote,
   Trash2,
   Users,
@@ -42,7 +46,8 @@ import { ApplicationForm } from "@/components/applications/ApplicationForm";
 import { InterviewForm } from "@/components/applications/InterviewForm";
 import { ContactForm } from "@/components/applications/ContactForm";
 import { usePageTitle } from "@/hooks/useHooks";
-import { interviewsFor } from "@/lib/analytics";
+import { eventTitle, interviewsFor } from "@/lib/analytics";
+import { downloadInterviewIcs } from "@/lib/ics";
 import { awaitingResponseSummary, formatWaitingLabel, RESPONSE_HEALTH, timeToResponseDays } from "@/lib/responseTracking";
 import {
   INTERVIEW_MODES,
@@ -55,9 +60,12 @@ import {
   WORK_MODE_LABEL,
   currentState,
 } from "@/lib/constants";
-import { cn, fmtDate, fmtDateTime, fmtTime, formatSalary, relativeDays, timeAgo } from "@/lib/utils";
+import { DEADLINE_BADGE, deadlineInfo, deadlineOf } from "@/lib/deadlines";
+import { InterviewExtras } from "@/components/interviews/InterviewExtras";
+import { DocumentsCard } from "@/components/applications/DocumentsCard";
+import { cn, safeHref, fmtMonth, fmtDate, fmtDateTime, fmtTime, formatSalary, relativeDays, timeAgo } from "@/lib/utils";
 import { useStore } from "@/store/StoreContext";
-import type { Application, Interview, Outcome, Stage } from "@/types";
+import type { Application, Contact, Interview, Note, Outcome, Stage } from "@/types";
 
 export default function ApplicationDetail() {
   const { id } = useParams();
@@ -69,19 +77,22 @@ export default function ApplicationDetail() {
     setResponseReceived,
     recordSubmission,
     addNote,
+    updateNote,
     deleteNote,
     deleteContact,
     deleteApplication,
     deleteInterview,
     updateInterview,
+    updateApplication,
   } = useStore();
   const { toast } = useToast();
   const [tab, setTab] = useState("overview");
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [interviewForm, setInterviewForm] = useState<{ open: boolean; initial?: Interview }>({ open: false });
-  const [contactOpen, setContactOpen] = useState(false);
+  const [contactForm, setContactForm] = useState<{ open: boolean; initial?: Contact }>({ open: false });
   const [noteDraft, setNoteDraft] = useState("");
+  const [editingNote, setEditingNote] = useState<{ id: string; body: string } | null>(null);
   const [dateDraft, setDateDraft] = useState("");
 
   const app = data.applications.find((a) => a.id === id);
@@ -112,6 +123,7 @@ export default function ApplicationDetail() {
   }
 
   const state = currentState(app);
+  const deadline = deadlineInfo(app);
   const salary = formatSalary(app.salaryMin, app.salaryMax, app.currency);
 
   const changeStage = (stage: Stage) => {
@@ -130,12 +142,33 @@ export default function ApplicationDetail() {
     });
   };
 
+  const sent = app.status === "submitted";
+  const markSentToday = () => {
+    const before = app;
+    recordSubmission(app.id, format(new Date(), "yyyy-MM-dd"));
+    toast({
+      title: "Marked as sent today",
+      description: `${app.company} — ${app.position}`,
+      action: { label: "Undo", onClick: () => updateApplication(before.id, before) },
+    });
+  };
+
   const saveDate = () => {
     recordSubmission(app.id, dateDraft || null);
     toast({
       title: dateDraft ? "Submission date saved" : "Submission date cleared",
       description: `${app.company} — ${app.position}`,
     });
+  };
+
+  const saveNoteEdit = () => {
+    if (!editingNote || !editingNote.body.trim()) return;
+    const original = app.notes.find((n) => n.id === editingNote.id);
+    if (original && original.body !== editingNote.body.trim()) {
+      updateNote(app.id, editingNote.id, editingNote.body.trim());
+      toast({ title: "Note updated" });
+    }
+    setEditingNote(null);
   };
 
   const submitNote = () => {
@@ -202,8 +235,14 @@ export default function ApplicationDetail() {
                     via {app.source}
                   </Chip>
                 )}
-                {app.jobUrl && (
-                  <a href={app.jobUrl} target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-80">
+                {deadline && (
+                  <span className={cn("inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium", DEADLINE_BADGE[deadline.tone])}>
+                    <CalendarClock className="size-3.5" />
+                    Apply by {fmtDate(deadline.date)} · {deadline.label.toLowerCase()}
+                  </span>
+                )}
+                {safeHref(app.jobUrl) && (
+                  <a href={safeHref(app.jobUrl)} target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-80">
                     <Chip className="text-cobalt-600">
                       <ExternalLink className="size-3.5" />
                       Job posting
@@ -215,14 +254,23 @@ export default function ApplicationDetail() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Select
-              ariaLabel="Change stage"
-              size="sm"
-              className="w-44"
-              value={app.stage}
-              onChange={(v) => changeStage(v as Stage)}
-              options={STAGES.map((s) => ({ value: s, label: STAGE_META[s].label, dot: STAGE_META[s].dot }))}
-            />
+            {sent ? (
+              <Select
+                ariaLabel="Change stage"
+                size="sm"
+                className="w-44"
+                value={app.stage}
+                onChange={(v) => changeStage(v as Stage)}
+                options={STAGES.map((s) => ({ value: s, label: STAGE_META[s].label, dot: STAGE_META[s].dot }))}
+              />
+            ) : (
+              app.outcome === null && (
+                <Button size="sm" onClick={markSentToday}>
+                  <Send className="size-4" />
+                  Mark as sent today
+                </Button>
+              )
+            )}
             <AppActionMenu
               app={app}
               onEdit={() => setEditOpen(true)}
@@ -239,18 +287,28 @@ export default function ApplicationDetail() {
 
         {/* Meta strip */}
         <div className="grid grid-cols-2 gap-px border-t border-gray-200/70 bg-gray-200/60 sm:grid-cols-5">
-          <MetaCell
-            label="Submitted"
-            value={app.submittedAt ? fmtDate(app.submittedAt) : "Not recorded"}
-            sub={app.submittedAt ? relativeDays(app.submittedAt) : "Add the real date below"}
-            tone={app.submittedAt ? undefined : "amber"}
-          />
-          <MetaCell label="Stage" value={STAGE_META[app.stage].label} sub={timeAgo(app.updatedAt)} />
-          <MetaCell
-            label="Response"
-            value={app.responseReceived ? "Received" : "Awaiting"}
-            tone={app.responseReceived ? "green" : undefined}
-          />
+          {sent ? (
+            <>
+              <MetaCell
+                label="Submitted"
+                value={app.submittedAt ? fmtDate(app.submittedAt) : "Not recorded"}
+                sub={app.submittedAt ? relativeDays(app.submittedAt) : "Add the real date below"}
+                tone={app.submittedAt ? undefined : "amber"}
+              />
+              <MetaCell label="Stage" value={STAGE_META[app.stage].label} sub={timeAgo(app.updatedAt)} />
+              <MetaCell
+                label="Response"
+                value={app.responseReceived ? "Received" : "Awaiting"}
+                tone={app.responseReceived ? "green" : undefined}
+              />
+            </>
+          ) : (
+            <>
+              <MetaCell label="Submitted" value="Not sent yet" sub={`Saved ${timeAgo(app.createdAt)}`} />
+              <MetaCell label="Stage" value="—" sub="Starts once it's sent" />
+              <MetaCell label="Response" value="—" />
+            </>
+          )}
           <ResponseTimeMeta app={app} />
           <MetaCell label="Salary" value={salary ?? "—"} icon={salary ? Banknote : undefined} />
         </div>
@@ -290,13 +348,13 @@ export default function ApplicationDetail() {
                   />
                   <CardContent className="space-y-4 pt-4">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                      <Field label="Submission date" className="flex-1">
+                      <Field label={sent ? "Submission date" : "Sent on"} className="flex-1">
                         <Input type="date" value={dateDraft} onChange={(e) => setDateDraft(e.target.value)} />
                       </Field>
                       <div className="flex gap-2">
                         <Button size="sm" onClick={saveDate} disabled={dateDraft === (app.submittedAt ? app.submittedAt.slice(0, 10) : "")}>
                           <CalendarClock className="size-4" />
-                          Save date
+                          {sent ? "Save date" : "Mark as sent"}
                         </Button>
                         {app.submittedAt && (
                           <Button
@@ -363,9 +421,14 @@ export default function ApplicationDetail() {
                       <Detail label="Location" value={app.location ?? "—"} />
                       <Detail label="Salary range" value={salary ?? "—"} />
                       <Detail label="Currency" value={app.currency} />
+                      {app.status !== "submitted" && (
+                        <Detail label="Apply by" value={deadlineOf(app) ? fmtDate(deadlineOf(app)!) : "—"} />
+                      )}
                     </dl>
                   </CardContent>
                 </Card>
+
+                <DocumentsCard app={app} />
 
                 {app.imported && <ImportedJobCard app={app} />}
               </div>
@@ -393,18 +456,7 @@ export default function ApplicationDetail() {
                               : ev.kind === "outcome" && ev.detail
                                 ? STATE_META[ev.detail as Outcome]
                                 : null;
-                          const label =
-                            ev.kind === "submitted"
-                              ? "Application submitted"
-                              : ev.kind === "stage" && ev.detail
-                                ? `Moved to ${STAGE_META[ev.detail as Stage].label}`
-                                : ev.kind === "outcome" && ev.detail
-                                  ? `Marked as ${OUTCOME_META[ev.detail as Outcome].label.toLowerCase()}`
-                                  : ev.kind === "response"
-                                    ? ev.detail === "no"
-                                      ? "Marked as awaiting response"
-                                      : "Response received"
-                                    : "Interview recorded";
+                          const label = eventTitle(ev);
                           return (
                             <li key={ev.id} className="relative flex gap-3">
                               <span
@@ -459,7 +511,7 @@ export default function ApplicationDetail() {
                       <li key={interview.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
                         <div className="w-14 shrink-0 rounded-xl border border-gray-200 bg-gray-50 py-2 text-center">
                           <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                            {fmtDateTime(interview.at).split(" · ")[0]}
+                            {fmtMonth(interview.at)}
                           </p>
                           <p className="text-base font-bold tabular-nums text-gray-900">
                             {new Date(interview.at).getDate()}
@@ -490,6 +542,10 @@ export default function ApplicationDetail() {
                             )}
                           </p>
                           {interview.notes && <p className="mt-1.5 text-xs leading-relaxed text-gray-500">{interview.notes}</p>}
+                          <InterviewExtras
+                            interview={interview}
+                            upcoming={interview.outcome === "pending" && interview.at >= new Date().toISOString()}
+                          />
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <OutcomeBadge outcome={interview.outcome} />
@@ -506,7 +562,11 @@ export default function ApplicationDetail() {
                               </button>
                             )}
                             items={[
-                              { label: "Mark as passed", icon: <CircleCheck />, onSelect: () => markOutcome(interview.id, "passed") },
+                              { label: "Edit details", icon: <Pencil />, onSelect: () => setInterviewForm({ open: true, initial: interview }) },
+                              ...(interview.at >= new Date().toISOString()
+                                ? [{ label: "Add to calendar (.ics)", icon: <CalendarCheck />, onSelect: () => downloadInterviewIcs(interview, app) }]
+                                : []),
+                              { label: "Mark as passed", icon: <CircleCheck />, separatorBefore: true, onSelect: () => markOutcome(interview.id, "passed") },
                               { label: "Mark as failed", icon: <CircleX />, onSelect: () => markOutcome(interview.id, "failed") },
                               { label: "Mark as pending", onSelect: () => markOutcome(interview.id, "pending") },
                               {
@@ -515,8 +575,8 @@ export default function ApplicationDetail() {
                                 danger: true,
                                 separatorBefore: true,
                                 onSelect: () => {
-                                  deleteInterview(interview.id);
-                                  toast({ title: "Interview removed", variant: "info" });
+                                  const undo = deleteInterview(interview.id);
+                                  toast({ title: "Interview removed", variant: "info", action: { label: "Undo", onClick: undo } });
                                 },
                               },
                             ]}
@@ -538,6 +598,9 @@ export default function ApplicationDetail() {
                   <Textarea
                     value={noteDraft}
                     onChange={(e) => setNoteDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submitNote();
+                    }}
                     placeholder="e.g. Recruiter said decisions come next week…"
                   />
                   <Button size="sm" className="mt-3 w-full" onClick={submitNote} disabled={!noteDraft.trim()}>
@@ -558,23 +621,19 @@ export default function ApplicationDetail() {
                   </Card>
                 ) : (
                   app.notes.map((note) => (
-                    <Card key={note.id} className="group p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-gray-700">{note.body}</p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            deleteNote(app.id, note.id);
-                            toast({ title: "Note deleted", variant: "info" });
-                          }}
-                          aria-label="Delete note"
-                          className="grid size-7 shrink-0 place-items-center rounded-lg text-gray-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 focus-visible:opacity-100 group-hover:opacity-100"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      </div>
-                      <p className="mt-2 text-xs text-gray-400">{timeAgo(note.createdAt)}</p>
-                    </Card>
+                    <NoteCard
+                      key={note.id}
+                      note={note}
+                      editing={editingNote?.id === note.id ? editingNote.body : null}
+                      onStartEdit={() => setEditingNote({ id: note.id, body: note.body })}
+                      onDraftChange={(body) => setEditingNote({ id: note.id, body })}
+                      onCancelEdit={() => setEditingNote(null)}
+                      onSaveEdit={saveNoteEdit}
+                      onDelete={() => {
+                        const undo = deleteNote(app.id, note.id);
+                        toast({ title: "Note deleted", variant: "info", action: { label: "Undo", onClick: undo } });
+                      }}
+                    />
                   ))
                 )}
               </div>
@@ -587,7 +646,7 @@ export default function ApplicationDetail() {
                 title="Contacts"
                 description="Recruiters and interviewers in this process"
                 action={
-                  <Button size="sm" onClick={() => setContactOpen(true)}>
+                  <Button size="sm" onClick={() => setContactForm({ open: true })}>
                     <Plus className="size-4" />
                     Add contact
                   </Button>
@@ -601,7 +660,7 @@ export default function ApplicationDetail() {
                     description="Add recruiter contact details here so you always know who to reach."
                     className="py-8"
                     action={
-                      <Button size="sm" onClick={() => setContactOpen(true)}>
+                      <Button size="sm" onClick={() => setContactForm({ open: true })}>
                         <Plus className="size-4" />
                         Add contact
                       </Button>
@@ -636,17 +695,21 @@ export default function ApplicationDetail() {
                             )}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            deleteContact(app.id, contact.id);
-                            toast({ title: "Contact removed", variant: "info" });
-                          }}
-                          aria-label={`Remove ${contact.name}`}
-                          className="grid size-7 shrink-0 place-items-center rounded-lg text-gray-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 focus-visible:opacity-100 group-hover:opacity-100"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
+                        <div className="flex shrink-0 gap-0.5">
+                          <RowAction label={`Edit ${contact.name}`} onClick={() => setContactForm({ open: true, initial: contact })}>
+                            <Pencil className="size-3.5" />
+                          </RowAction>
+                          <RowAction
+                            label={`Remove ${contact.name}`}
+                            danger
+                            onClick={() => {
+                              const undo = deleteContact(app.id, contact.id);
+                              toast({ title: "Contact removed", variant: "info", action: { label: "Undo", onClick: undo } });
+                            }}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </RowAction>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -665,31 +728,145 @@ export default function ApplicationDetail() {
         initial={interviewForm.initial}
         defaultApplicationId={app.id}
       />
-      <ContactForm open={contactOpen} onClose={() => setContactOpen(false)} applicationId={app.id} />
+      <ContactForm
+        open={contactForm.open}
+        onClose={() => setContactForm({ open: false })}
+        applicationId={app.id}
+        initial={contactForm.initial}
+      />
       <ConfirmModal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         onConfirm={() => {
-          deleteApplication(app.id);
-          toast({ title: "Application deleted", description: `${app.company} — ${app.position}`, variant: "info" });
+          const undo = deleteApplication(app.id);
+          const appId = app.id;
+          toast({
+            title: "Application deleted",
+            description: `${app.company} — ${app.position}`,
+            variant: "info",
+            action: {
+              label: "Undo",
+              onClick: () => {
+                undo();
+                navigate(`/applications/${appId}`);
+              },
+            },
+          });
           navigate("/applications");
         }}
         title={`Delete ${app.company}?`}
         description="This will remove the application, its interviews and follow-ups."
+        note="You can undo this from the notification right after."
       />
     </div>
   );
 
   function markOutcome(interviewId: string, outcome: Interview["outcome"]) {
     updateInterview(interviewId, { outcome });
+    const offerReject = outcome === "failed" && app!.outcome === null;
     toast({
       title: outcome === "passed" ? "Marked as passed" : outcome === "failed" ? "Marked as failed" : "Marked as pending",
+      description: offerReject ? "Did this end the process?" : undefined,
       variant: outcome === "failed" ? "info" : "success",
+      action: offerReject ? { label: "Mark rejected", onClick: () => setOutcome(app!.id, "rejected") } : undefined,
     });
   }
 }
 
 /* ── Local helpers ─────────────────────────────────────── */
+
+/** Small icon button revealed on row hover (and on keyboard focus). */
+function RowAction({
+  label,
+  danger,
+  onClick,
+  children,
+}: {
+  label: string;
+  danger?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "grid size-7 shrink-0 place-items-center rounded-lg text-gray-300 opacity-0 transition focus-visible:opacity-100 group-hover:opacity-100",
+        danger ? "hover:bg-red-50 hover:text-red-500" : "hover:bg-gray-100 hover:text-gray-600",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function NoteCard({
+  note,
+  editing,
+  onStartEdit,
+  onDraftChange,
+  onCancelEdit,
+  onSaveEdit,
+  onDelete,
+}: {
+  note: Note;
+  /** Draft text while this note is being edited, otherwise null. */
+  editing: string | null;
+  onStartEdit: () => void;
+  onDraftChange: (body: string) => void;
+  onCancelEdit: () => void;
+  onSaveEdit: () => void;
+  onDelete: () => void;
+}) {
+  if (editing !== null) {
+    return (
+      <Card className="p-4">
+        <Textarea
+          value={editing}
+          onChange={(e) => onDraftChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") onCancelEdit();
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) onSaveEdit();
+          }}
+          aria-label="Edit note"
+          autoFocus
+          onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+        />
+        <div className="mt-2.5 flex items-center justify-end gap-2">
+          <span className="mr-auto hidden text-[11.5px] text-gray-400 sm:block">⌘/Ctrl + Enter to save · Esc to cancel</span>
+          <Button variant="ghost" size="sm" onClick={onCancelEdit}>
+            Cancel
+          </Button>
+          <Button size="sm" onClick={onSaveEdit} disabled={!editing.trim()}>
+            Save
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+  return (
+    <Card className="group p-4">
+      <div className="flex items-start justify-between gap-3">
+        <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-gray-700">{note.body}</p>
+        <div className="flex shrink-0 gap-0.5">
+          <RowAction label="Edit note" onClick={onStartEdit}>
+            <Pencil className="size-3.5" />
+          </RowAction>
+          <RowAction label="Delete note" danger onClick={onDelete}>
+            <Trash2 className="size-3.5" />
+          </RowAction>
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-gray-400">
+        {timeAgo(note.createdAt)}
+        {note.editedAt && <span title={`Edited ${fmtDateTime(note.editedAt)}`}> · edited</span>}
+      </p>
+    </Card>
+  );
+}
 
 function MetaCell({
   label,
@@ -818,18 +995,18 @@ function ImportedJobCard({ app }: { app: Application }) {
           </dl>
         )}
 
-        {(app.jobUrl || d.canonicalUrl) && (
+        {(safeHref(app.jobUrl) || safeHref(d.canonicalUrl)) && (
           <div className="flex flex-wrap gap-2">
-            {app.jobUrl && (
-              <a href={app.jobUrl} target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-80">
+            {safeHref(app.jobUrl) && (
+              <a href={safeHref(app.jobUrl)} target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-80">
                 <Chip className="text-cobalt-600">
                   <ExternalLink className="size-3.5" />
                   Original advertisement
                 </Chip>
               </a>
             )}
-            {d.canonicalUrl && (
-              <a href={d.canonicalUrl} target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-80">
+            {safeHref(d.canonicalUrl) && (
+              <a href={safeHref(d.canonicalUrl)} target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-80">
                 <Chip className="text-cobalt-600">
                   <ExternalLink className="size-3.5" />
                   Canonical URL
@@ -905,7 +1082,11 @@ function ProgressTimeline({ app }: { app: Application }) {
     const ev = app.events.find((e) => e.kind === "stage" && e.detail === stage);
     return ev?.at ?? null;
   };
-  const terminalDate = app.events.find((e) => e.kind === "outcome")?.at ?? null;
+  // Latest matching outcome event — an application can be concluded, re-opened and concluded again.
+  const terminalDate =
+    app.events
+      .filter((e) => e.kind === "outcome" && e.detail === terminal)
+      .reduce<string | null>((latest, e) => (latest === null || e.at > latest ? e.at : latest), null);
 
   return (
     <Card>
@@ -961,11 +1142,6 @@ function ProgressTimeline({ app }: { app: Application }) {
           {terminal && (
             <li className="flex min-w-0 flex-1 flex-col items-center">
               <div className="relative flex w-full items-center justify-center">
-                <span
-                  aria-hidden
-                  className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-gray-200"
-                  style={{ left: "50%", width: "100%" }}
-                />
                 <span
                   className={cn(
                     "relative z-10 grid size-7 place-items-center rounded-full border-2 text-white",

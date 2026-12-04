@@ -7,6 +7,9 @@ import {
   migrateTrackedToAwaitingResponse,
   migrateWithBackup,
   needsStatusMigration,
+  repairWronglyMigrated,
+  STATUS_FIX_DONE_KEY,
+  TRACKED_REPAIR_DONE_KEY,
 } from "@/store/migrations";
 import { STATE_META, currentState } from "@/lib/constants";
 
@@ -165,8 +168,12 @@ describe("migrateTrackedToAwaitingResponse", () => {
       );
     }
     // The 17 seed applications are already correct and must be untouched.
-    for (const seedApp of createInitialData().applications) {
-      expect(migrated.applications.find((a) => a.id === seedApp.id)).toEqual(seedApp);
+    // (Compared with the store's own copy: a freshly created dataset would
+    // carry different createdAt timestamps whenever the clock ticks.)
+    for (const { id } of createInitialData().applications) {
+      const original = store.applications.find((a) => a.id === id);
+      expect(original).toBeDefined();
+      expect(migrated.applications.find((a) => a.id === id)).toBe(original);
     }
   });
 
@@ -231,9 +238,78 @@ describe("migrateWithBackup", () => {
     expect(result.applications.filter((a) => a.status === "tracked")).toHaveLength(3);
   });
 
-  it("writes nothing at all when there is nothing to migrate", () => {
+  it("only records that it ran when there is nothing to migrate", () => {
     const storage = stubStorage();
     migrateWithBackup(storage, createInitialData());
-    expect(Object.keys(storage.dump())).toHaveLength(0);
+    expect(Object.keys(storage.dump())).toEqual([STATUS_FIX_DONE_KEY]);
+  });
+
+  it("runs only once: applications saved as Tracked later stay Tracked", () => {
+    const storage = stubStorage();
+    const first = migrateWithBackup(storage, makeLiveLikeStore());
+    const withNewTracked = { ...first, applications: [makeImportedApp({ id: "app_new" }), ...first.applications] };
+    const second = migrateWithBackup(storage, withNewTracked);
+    expect(second).toBe(withNewTracked);
+    expect(second.applications[0]!.status).toBe("tracked");
+  });
+
+  it("never runs on a fresh workspace that later gains Tracked applications", () => {
+    const storage = stubStorage();
+    const fresh = createInitialData();
+    migrateWithBackup(storage, fresh);
+    const later = { ...fresh, applications: [makeImportedApp({ id: "app_later" }), ...fresh.applications] };
+    expect(migrateWithBackup(storage, later)).toBe(later);
+  });
+
+  it("treats a backup from an earlier version as already migrated", () => {
+    const storage = stubStorage({ [PRE_STATUS_FIX_BACKUP_KEY]: "{}" });
+    const store = makeLiveLikeStore();
+    expect(migrateWithBackup(storage, store)).toBe(store);
+    expect(storage.dump()[STATUS_FIX_DONE_KEY]).toBeDefined();
+  });
+});
+
+describe("repairWronglyMigrated", () => {
+  const flipped = (id: string, extra: Partial<Application> = {}): Application => ({
+    ...makeImportedApp({ id }),
+    status: "submitted",
+    submissionConfirmed: true,
+    events: [],
+    ...extra,
+  });
+
+  it("restores Tracked for records created after the original migration", () => {
+    const original = makeLiveLikeStore();
+    const storage = stubStorage({ [PRE_STATUS_FIX_BACKUP_KEY]: JSON.stringify(original) });
+    const migrated = migrateTrackedToAwaitingResponse(original);
+    const data = { ...migrated, applications: [flipped("app_flipped"), ...migrated.applications] };
+
+    const repaired = repairWronglyMigrated(storage, data);
+    expect(repaired.applications[0]).toMatchObject({ id: "app_flipped", status: "tracked", submissionConfirmed: false });
+    // Records that were part of the original, intended migration stay as they are.
+    for (const t of TRACKED_IMPORTS) {
+      expect(repaired.applications.find((a) => a.id === t.id)!.status).toBe("submitted");
+    }
+    expect(repaired.applications).toHaveLength(data.applications.length);
+  });
+
+  it("leaves anything with a recorded submission, stage or response alone", () => {
+    const storage = stubStorage({ [PRE_STATUS_FIX_BACKUP_KEY]: JSON.stringify(createInitialData()) });
+    const sent = flipped("app_sent", { events: [{ id: "e1", kind: "submitted", at: "2026-11-30T12:00:00.000Z" }] });
+    const dated = flipped("app_dated", { submittedAt: "2026-11-30T12:00:00.000Z" });
+    const staged = flipped("app_staged", { events: [{ id: "e2", kind: "stage", at: "2026-11-30T12:00:00.000Z", detail: "awaiting_response" }] });
+    const data = { ...createInitialData(), applications: [sent, dated, staged] };
+    expect(repairWronglyMigrated(storage, data)).toBe(data);
+  });
+
+  it("does nothing without a backup, and runs only once", () => {
+    const data = { ...createInitialData(), applications: [flipped("app_x")] };
+    expect(repairWronglyMigrated(stubStorage(), data)).toBe(data);
+
+    const storage = stubStorage({
+      [PRE_STATUS_FIX_BACKUP_KEY]: JSON.stringify(createInitialData()),
+      [TRACKED_REPAIR_DONE_KEY]: "2026-12-01",
+    });
+    expect(repairWronglyMigrated(storage, data)).toBe(data);
   });
 });

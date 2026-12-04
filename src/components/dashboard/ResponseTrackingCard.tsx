@@ -1,11 +1,15 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { Archive, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import {
   formatWaitingLabel,
   RESPONSE_HEALTH,
+  RESPONSE_HEALTH_THRESHOLDS,
+  staleApplications,
   summarizeResponseTracking,
 } from "@/lib/responseTracking";
 import { cn } from "@/lib/utils";
@@ -18,8 +22,22 @@ import { useStore } from "@/store/StoreContext";
  * change an application's status or outcome.
  */
 export function ResponseTrackingCard() {
-  const { data } = useStore();
+  const { data, setOutcome, updateApplication } = useStore();
+  const { toast } = useToast();
   const summary = useMemo(() => summarizeResponseTracking(data.applications), [data.applications]);
+  const stale = useMemo(() => staleApplications(data.applications), [data.applications]);
+  const staleWeeks = Math.floor(RESPONSE_HEALTH_THRESHOLDS.staleMinDays / 7);
+
+  const closeStale = () => {
+    const before = stale;
+    before.forEach((a) => setOutcome(a.id, "no_response"));
+    toast({
+      title: `Closed ${before.length} as no response`,
+      description: "They stay in your history and analytics; reopen any of them at any time.",
+      variant: "info",
+      action: { label: "Undo", onClick: () => before.forEach((a) => updateApplication(a.id, a)) },
+    });
+  };
 
   return (
     <Card>
@@ -69,6 +87,23 @@ export function ResponseTrackingCard() {
                 : `${summary.withoutDate} awaiting applications have`}{" "}
               no recorded submission date — its waiting time starts once the real date is entered.
             </p>
+          )}
+          {stale.length > 0 && (
+            <div className="rounded-xl border border-gray-200/80 bg-gray-50/70 p-3.5">
+              <p className="text-[13px] font-medium text-gray-800">
+                {stale.length === 1 ? "1 application has" : `${stale.length} applications have`} waited {staleWeeks}+ weeks
+                without any reply
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-gray-500">
+                {stale.slice(0, 3).map((a) => a.company).join(", ")}
+                {stale.length > 3 && ` and ${stale.length - 3} more`}. If you no longer expect an answer, close them as
+                No response — your pipeline stays honest and you can reopen any of them.
+              </p>
+              <Button size="sm" variant="secondary" className="mt-2.5" onClick={closeStale}>
+                <Archive className="size-3.5" />
+                Close {stale.length === 1 ? "it" : `all ${stale.length}`} as no response
+              </Button>
+            </div>
           )}
           <p className="text-[11.5px] leading-relaxed text-gray-400">
             These are recommendations, not statuses. Waiting times never change an application's

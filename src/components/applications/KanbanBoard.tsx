@@ -15,15 +15,16 @@ import {
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { AnimatePresence, motion } from "motion/react";
+import { DEADLINE_BADGE, deadlineInfo } from "@/lib/deadlines";
 import { Archive, Banknote, CalendarClock, Ellipsis } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { AppActionMenu } from "@/components/applications/AppActionMenu";
-import { STAGES, STAGE_META, TRACKED_META } from "@/lib/constants";
+import { KANBAN_CONCLUDED, KANBAN_TRACKED, STAGES, STAGE_META, TRACKED_META, kanbanColumn as columnOf } from "@/lib/constants";
 import { cn, daysFromNow, formatSalary, relativeDays } from "@/lib/utils";
 import type { Application, Stage } from "@/types";
 
-const TRACKED_ID = "tracked";
-const CONCLUDED_ID = "concluded";
+const TRACKED_ID = KANBAN_TRACKED;
+const CONCLUDED_ID = KANBAN_CONCLUDED;
 
 export function KanbanBoard({
   apps,
@@ -55,10 +56,14 @@ export function KanbanBoard({
     const app = apps.find((a) => a.id === e.active.id);
     if (!app) return;
     const target = String(over) as Stage;
-    if (STAGES.includes(target) && target !== app.stage) onMove(app, target);
+    if (!STAGES.includes(target)) return;
+    // Dropping a concluded card (even on its own stage) re-opens it there;
+    // an active card only moves when the column actually changes.
+    const inColumn = columnOf(app);
+    if (target !== inColumn) onMove(app, target);
   };
 
-  const concluded = apps.filter((a) => a.outcome !== null && a.outcome !== "offer");
+  const concluded = apps.filter((a) => columnOf(a) === CONCLUDED_ID);
 
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
@@ -68,7 +73,7 @@ export function KanbanBoard({
           label={TRACKED_META.label}
           dot={TRACKED_META.dot}
           droppable={false}
-          apps={apps.filter((a) => a.status === "tracked")}
+          apps={apps.filter((a) => columnOf(a) === TRACKED_ID)}
           onEdit={onEdit}
           onDelete={onDelete}
           onRecordDate={onRecordDate}
@@ -80,7 +85,7 @@ export function KanbanBoard({
             label={STAGE_META[stage].label}
             dot={STAGE_META[stage].dot}
             droppable
-            apps={apps.filter((a) => a.outcome === null && a.status === "submitted" && a.stage === stage)}
+            apps={apps.filter((a) => columnOf(a) === stage)}
             onEdit={onEdit}
             onDelete={onDelete}
             onRecordDate={onRecordDate}
@@ -195,6 +200,7 @@ function KanbanCard({
   });
   const salary = formatSalary(app.salaryMin, app.salaryMax, app.currency);
   const followUpDays = app.nextFollowUp ? daysFromNow(app.nextFollowUp) : null;
+  const deadline = deadlineInfo(app);
 
   return (
     <div
@@ -247,7 +253,19 @@ function KanbanCard({
             {salary}
           </span>
         )}
-        {app.submittedAt ? (
+        {app.status !== "submitted" ? (
+          deadline ? (
+            <span className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5", DEADLINE_BADGE[deadline.tone])}>
+              <CalendarClock className="size-3.5" />
+              {deadline.label}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-gray-400">
+              <CalendarClock className="size-3.5" />
+              Not sent yet
+            </span>
+          )
+        ) : app.submittedAt ? (
           <span className="inline-flex items-center gap-1">
             <CalendarClock className="size-3.5 text-gray-400" />
             {relativeDays(app.submittedAt)}

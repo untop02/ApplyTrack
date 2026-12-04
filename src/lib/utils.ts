@@ -89,3 +89,32 @@ export function firstName(full: string) {
 export function uid(prefix: string) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
+
+/* ── Links ───────────────────────────────────────────── */
+
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/**
+ * Cleans up a user-entered web address: "www.firma.fi/jobs" becomes
+ * "https://www.firma.fi/jobs". Returns null for anything that is not a
+ * plausible http(s) address (e.g. "javascript:…" or plain words).
+ */
+export function normalizeUrl(input: string): string | null {
+  const v = input.trim();
+  if (!v) return null;
+  const withScheme = SCHEME.test(v) ? v : `https://${v.replace(/^\/+/, "")}`;
+  try {
+    const url = new URL(withScheme);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (!url.hostname.includes(".") && url.hostname !== "localhost") return null;
+    return withScheme;
+  } catch {
+    return null;
+  }
+}
+
+/** Safe href for a stored link (older records may lack a scheme); undefined when unusable. */
+export function safeHref(url: string | undefined): string | undefined {
+  return url ? (normalizeUrl(url) ?? undefined) : undefined;
+}
+

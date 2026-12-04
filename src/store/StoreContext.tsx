@@ -1,7 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { addDays, startOfDay } from "date-fns";
-import { isValidStore, loadStore, STORAGE_KEY } from "@/store/storage";
+import { isValidStore, loadStore, parseWorkspace, STORAGE_KEY, writePreImportBackup } from "@/store/storage";
+import { normalizeStore } from "@/store/normalize";
+import { syncNextFollowUp } from "@/store/followUpSync";
+import {
+  removeApplication,
+  removeApplications,
+  removeFollowUp,
+  removeInterview,
+  removeNested,
+  restoreApplication,
+  restoreApplications,
+  restoreFollowUp,
+  restoreInterview,
+  restoreNested,
+} from "@/store/removal";
 import { uid } from "@/lib/utils";
 import type {
   Application,
@@ -28,7 +42,10 @@ interface StoreApi {
   data: StoreData;
   addApplication(input: ApplicationInput): Application;
   updateApplication(id: string, patch: Partial<Application>): void;
-  deleteApplication(id: string): void;
+  /** Deletes the application with its interviews and follow-ups; returns an undo function. */
+  deleteApplication(id: string): Undo;
+  /** Bulk delete; one undo restores all of them in place. */
+  deleteApplications(ids: string[]): Undo;
   /** Confirm submission, optionally with the real date (null clears it). */
   recordSubmission(id: string, date: string | null): void;
   /** Move to a recruitment stage; promotes tracked → submitted, offer sets the outcome. */
@@ -37,36 +54,72 @@ interface StoreApi {
   setOutcome(id: string, outcome: Outcome | null): void;
   setResponseReceived(id: string, value: boolean): void;
   addNote(applicationId: string, body: string): void;
-  deleteNote(applicationId: string, noteId: string): void;
+  updateNote(applicationId: string, noteId: string, body: string): void;
+  deleteNote(applicationId: string, noteId: string): Undo;
   addContact(applicationId: string, contact: Omit<Contact, "id">): void;
-  deleteContact(applicationId: string, contactId: string): void;
+  updateContact(applicationId: string, contactId: string, patch: Partial<Omit<Contact, "id">>): void;
+  deleteContact(applicationId: string, contactId: string): Undo;
   addInterview(input: InterviewInput): void;
   updateInterview(id: string, patch: Partial<Interview>): void;
-  deleteInterview(id: string): void;
+  deleteInterview(id: string): Undo;
   /** Creates an open follow-up; returns the stored record. */
   addFollowUp(input: Omit<FollowUp, "id" | "done">): FollowUp;
   updateFollowUp(id: string, patch: Partial<FollowUp>): void;
   toggleFollowUp(id: string): void;
-  deleteFollowUp(id: string): void;
+  deleteFollowUp(id: string): Undo;
   updateProfile(patch: Partial<Profile>): void;
   updateSettings(patch: Partial<Settings>): void;
-  /** Accepts only version 2 exports. */
+  /**
+   * Replaces the whole workspace. The current data is first saved (and
+   * verified) as the pre-import backup; returns false — changing nothing —
+   * when that backup cannot be secured.
+   */
+  replaceData(next: StoreData): boolean;
+  /** Parses, normalises and replaces the workspace (see replaceData). */
   importData(json: string): boolean;
   exportData(): string;
 }
+
+/** Reverts a delete. Safe to call more than once. */
+export type Undo = () => void;
 
 const StoreContext = createContext<StoreApi | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<StoreData>(() => loadStore(window.localStorage));
 
+  // Last serialised value this tab wrote or received, so a change that came
+  // from another tab is not echoed straight back.
+  const lastRaw = useRef<string | null>(null);
+
   useEffect(() => {
+    const raw = JSON.stringify(data);
+    if (raw === lastRaw.current) return;
+    lastRaw.current = raw;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(STORAGE_KEY, raw);
     } catch {
       /* storage full — data still lives in memory */
     }
   }, [data]);
+
+  // Keep several open tabs in step: without this, the tab saved last would
+  // silently overwrite everything recorded in the other one.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || !e.newValue || e.newValue === lastRaw.current) return;
+      try {
+        const parsed = JSON.parse(e.newValue) as unknown;
+        if (!isValidStore(parsed)) return;
+        lastRaw.current = e.newValue;
+        setData(normalizeStore(parsed).data);
+      } catch {
+        /* ignore unreadable payloads from other tabs */
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const patchApplication = useCallback((id: string, patch: Partial<Application>) => {
     setData((d) => ({
@@ -120,12 +173,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       updateApplication: patchApplication,
       deleteApplication(id) {
-        setData((d) => ({
-          ...d,
-          applications: d.applications.filter((a) => a.id !== id),
-          interviews: d.interviews.filter((i) => i.applicationId !== id),
-          followUps: d.followUps.filter((f) => f.applicationId !== id),
-        }));
+        const { removed } = removeApplication(data, id);
+        setData((d) => removeApplication(d, id).data);
+        return () => {
+          if (removed) setData((d) => restoreApplication(d, removed));
+        };
+      },
+      deleteApplications(ids) {
+        const { removed } = removeApplications(data, ids);
+        setData((d) => removeApplications(d, ids).data);
+        return () => setData((d) => restoreApplications(d, removed));
       },
       recordSubmission(id, date) {
         mapApp(id, (a) => {
@@ -190,23 +247,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const note: Note = { id: uid("note"), body, createdAt: nowIso() };
         mapApp(applicationId, (a) => ({ ...a, notes: [note, ...a.notes], updatedAt: nowIso() }));
       },
-      deleteNote(applicationId, noteId) {
+      updateNote(applicationId, noteId, body) {
         mapApp(applicationId, (a) => ({
           ...a,
-          notes: a.notes.filter((n) => n.id !== noteId),
+          notes: a.notes.map((n) => (n.id === noteId ? { ...n, body, editedAt: nowIso() } : n)),
           updatedAt: nowIso(),
         }));
+      },
+      deleteNote(applicationId, noteId) {
+        const { removed } = removeNested(data, "notes", applicationId, noteId);
+        setData((d) => removeNested(d, "notes", applicationId, noteId).data);
+        return () => {
+          if (removed) setData((d) => restoreNested(d, "notes", removed));
+        };
       },
       addContact(applicationId, contact) {
         const c: Contact = { ...contact, id: uid("con") };
         mapApp(applicationId, (a) => ({ ...a, contacts: [...a.contacts, c], updatedAt: nowIso() }));
       },
-      deleteContact(applicationId, contactId) {
+      updateContact(applicationId, contactId, patch) {
         mapApp(applicationId, (a) => ({
           ...a,
-          contacts: a.contacts.filter((c) => c.id !== contactId),
+          contacts: a.contacts.map((c) => (c.id === contactId ? { ...c, ...patch } : c)),
           updatedAt: nowIso(),
         }));
+      },
+      deleteContact(applicationId, contactId) {
+        const { removed } = removeNested(data, "contacts", applicationId, contactId);
+        setData((d) => removeNested(d, "contacts", applicationId, contactId).data);
+        return () => {
+          if (removed) setData((d) => restoreNested(d, "contacts", removed));
+        };
       },
       addInterview(input) {
         const interview: Interview = { ...input, id: uid("int"), outcome: input.outcome ?? "pending" };
@@ -237,43 +308,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }));
       },
       deleteInterview(id) {
-        setData((d) => ({ ...d, interviews: d.interviews.filter((i) => i.id !== id) }));
+        const { removed } = removeInterview(data, id);
+        setData((d) => removeInterview(d, id).data);
+        return () => {
+          if (removed) setData((d) => restoreInterview(d, removed));
+        };
       },
       addFollowUp(input) {
         const fu: FollowUp = { ...input, id: uid("fu"), done: false };
-        setData((d) => ({
-          ...d,
-          followUps: [...d.followUps, fu],
-          applications: d.applications.map((a) =>
-            a.id === input.applicationId ? { ...a, nextFollowUp: input.dueAt, updatedAt: nowIso() } : a,
-          ),
-        }));
+        setData((d) => syncNextFollowUp({ ...d, followUps: [...d.followUps, fu] }, [fu.applicationId]));
         return fu;
       },
       updateFollowUp(id, patch) {
-        setData((d) => ({
-          ...d,
-          followUps: d.followUps.map((f) => (f.id === id ? { ...f, ...patch } : f)),
-        }));
+        setData((d) => {
+          const before = d.followUps.find((f) => f.id === id);
+          if (!before) return d;
+          const after = { ...before, ...patch };
+          const next = { ...d, followUps: d.followUps.map((f) => (f.id === id ? after : f)) };
+          return syncNextFollowUp(next, [before.applicationId, after.applicationId]);
+        });
       },
       toggleFollowUp(id) {
         setData((d) => {
           const fu = d.followUps.find((f) => f.id === id);
-          const done = fu ? !fu.done : false;
-          const followUps = d.followUps.map((f) => (f.id === id ? { ...f, done } : f));
-          const applications =
-            fu && done
-              ? d.applications.map((a) =>
-                  a.id === fu.applicationId && a.nextFollowUp === fu.dueAt
-                    ? { ...a, nextFollowUp: undefined, updatedAt: nowIso() }
-                    : a,
-                )
-              : d.applications;
-          return { ...d, followUps, applications };
+          if (!fu) return d;
+          const followUps = d.followUps.map((f) => (f.id === id ? { ...f, done: !f.done } : f));
+          return syncNextFollowUp({ ...d, followUps }, [fu.applicationId]);
         });
       },
       deleteFollowUp(id) {
-        setData((d) => ({ ...d, followUps: d.followUps.filter((f) => f.id !== id) }));
+        const { removed } = removeFollowUp(data, id);
+        const appIds = removed ? [removed.item.applicationId] : [];
+        setData((d) => syncNextFollowUp(removeFollowUp(d, id).data, appIds));
+        return () => {
+          if (removed) setData((d) => syncNextFollowUp(restoreFollowUp(d, removed), appIds));
+        };
       },
       updateProfile(patch) {
         setData((d) => ({ ...d, profile: { ...d.profile, ...patch } }));
@@ -281,15 +350,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateSettings(patch) {
         setData((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
       },
+      replaceData(next) {
+        if (!writePreImportBackup(window.localStorage, data)) return false;
+        setData(next);
+        return true;
+      },
       importData(json) {
-        try {
-          const parsed = JSON.parse(json) as unknown;
-          if (!isValidStore(parsed)) return false;
-          setData(parsed);
-          return true;
-        } catch {
-          return false;
-        }
+        const result = parseWorkspace(json);
+        if (!result.ok) return false;
+        if (!writePreImportBackup(window.localStorage, data)) return false;
+        setData(result.data);
+        return true;
       },
       exportData() {
         return JSON.stringify(data, null, 2);

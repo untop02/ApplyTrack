@@ -66,4 +66,33 @@ describe("loadStore migration", () => {
     expect(data.applications).toHaveLength(17);
     expect(getLegacyBackup(storage)).toBeNull();
   });
+
+  it("keeps a Tracked application Tracked across reloads, from the very first session", () => {
+    const storage = stubStorage();
+    const first = loadStore(storage); // fresh install
+    const tracked = {
+      ...first.applications[0]!,
+      id: "app_new",
+      status: "tracked" as const,
+      submissionConfirmed: false,
+      events: [],
+    };
+    storage.setItem(STORAGE_KEY, JSON.stringify({ ...first, applications: [tracked, ...first.applications] }));
+
+    for (let reload = 0; reload < 3; reload++) {
+      const data = loadStore(storage);
+      expect(data.applications[0]).toMatchObject({ id: "app_new", status: "tracked", submissionConfirmed: false });
+      storage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+  });
+
+  it("turns a stray legacy follow-up date into a real reminder on load", () => {
+    const saved = createInitialData();
+    saved.applications[0]!.nextFollowUp = "2026-12-08T12:00:00.000Z";
+    const storage = stubStorage({ [STORAGE_KEY]: JSON.stringify(saved) });
+    const data = loadStore(storage);
+    expect(data.followUps).toHaveLength(1);
+    expect(data.followUps[0]).toMatchObject({ applicationId: saved.applications[0]!.id, done: false });
+  });
 });
+

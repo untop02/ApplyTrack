@@ -6,6 +6,7 @@ import {
   ArrowRight,
   BellRing,
   Briefcase,
+  CalendarClock,
   CalendarDays,
   ChevronRight,
   Clock,
@@ -26,6 +27,10 @@ import { StatusDonut } from "@/components/charts/StatusDonut";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { ResponseTrackingCard } from "@/components/dashboard/ResponseTrackingCard";
 import { FollowUpsSummaryCard } from "@/components/dashboard/FollowUpsSummaryCard";
+import { BackupReminder } from "@/components/dashboard/BackupReminder";
+import { ApplyQueueCard } from "@/components/dashboard/ApplyQueueCard";
+import { WeeklyGoalCard } from "@/components/dashboard/WeeklyGoalCard";
+import { isToApply } from "@/lib/deadlines";
 import { ApplicationForm } from "@/components/applications/ApplicationForm";
 import { usePageTitle } from "@/hooks/useHooks";
 import {
@@ -67,6 +72,7 @@ export default function Dashboard() {
   const activity = useMemo(() => activityFeed(data, 7), [data]);
 
   const dueCount = countDue(data.followUps);
+  const hasQueue = apps.some(isToApply);
 
   const summary = useMemo(() => {
     const parts: ReactNode[] = [];
@@ -81,7 +87,7 @@ export default function Dashboard() {
     if (metrics.tracked > metrics.submitted) {
       parts.push(
         <>
-          <strong className="font-semibold text-gray-800">{metrics.tracked - metrics.submitted}</strong> still tracked
+          <strong className="font-semibold text-gray-800">{metrics.tracked - metrics.submitted}</strong> not sent yet
         </>,
       );
     }
@@ -157,10 +163,12 @@ export default function Dashboard() {
         </StaggerItem>
       </Stagger>
 
+      <BackupReminder />
+
       {/* ── KPI cards ──────────────────────────────────── */}
       <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StaggerItem>
-          <KpiCard label="Tracked applications" value={metrics.tracked} hint="In your pipeline" icon={Briefcase} />
+          <KpiCard label="All applications" value={metrics.tracked} hint="In your pipeline" icon={Briefcase} />
         </StaggerItem>
         <StaggerItem>
           <KpiCard
@@ -234,12 +242,20 @@ export default function Dashboard() {
         </Card>
       </div>
 
+      {/* ── Weekly pace + postings still to send ───────── */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <WeeklyGoalCard />
+        <div className="xl:col-span-2">{hasQueue ? <ApplyQueueCard /> : <ResponseTrackingCard />}</div>
+      </div>
+
       {/* ── Response tracking ─────────────────────────── */}
-      <Stagger>
-        <StaggerItem>
-          <ResponseTrackingCard />
-        </StaggerItem>
-      </Stagger>
+      {hasQueue && (
+        <Stagger>
+          <StaggerItem>
+            <ResponseTrackingCard />
+          </StaggerItem>
+        </Stagger>
+      )}
 
       {/* ── Follow-up summary ─────────────────────────── */}
       <Stagger>
@@ -266,7 +282,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader
             title="Upcoming"
-            description="Interviews and follow-ups"
+            description="Interviews, follow-ups and deadlines"
             action={
               <button
                 onClick={() => navigate("/interviews")}
@@ -290,6 +306,7 @@ export default function Dashboard() {
                 {schedule.map((item) => {
                   const days = daysFromNow(item.at);
                   const isInterview = item.kind === "interview";
+                  const isDeadline = item.kind === "deadline";
                   return (
                     <li key={item.id}>
                       <button
@@ -299,15 +316,25 @@ export default function Dashboard() {
                         <span
                           className={cn(
                             "grid size-9 shrink-0 place-items-center rounded-[10px]",
-                            isInterview ? "bg-violet-50 text-violet-600" : "bg-amber-50 text-amber-600",
+                            isInterview
+                              ? "bg-violet-50 text-violet-600"
+                              : isDeadline
+                                ? "bg-cobalt-50 text-cobalt-600"
+                                : "bg-amber-50 text-amber-600",
                           )}
                         >
-                          {isInterview ? <CalendarDays className="size-4" /> : <BellRing className="size-4" />}
+                          {isInterview ? (
+                            <CalendarDays className="size-4" />
+                          ) : isDeadline ? (
+                            <CalendarClock className="size-4" />
+                          ) : (
+                            <BellRing className="size-4" />
+                          )}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px] font-medium text-gray-800">{item.title}</span>
                           <span className="block text-xs text-gray-400">
-                            {isInterview ? item.stage : "Follow-up"} · {relativeDays(item.at)}
+                            {isInterview ? item.stage : isDeadline ? "Application deadline" : "Follow-up"} · {item.application?.position}
                           </span>
                         </span>
                         <span

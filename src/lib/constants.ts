@@ -122,6 +122,23 @@ export function currentState(app: Application): CurrentState {
   return app.outcome ?? (app.status === "submitted" ? app.stage : "tracked");
 }
 
+/* ── Kanban columns ──────────────────────────────────── */
+
+export const KANBAN_TRACKED = "tracked";
+export const KANBAN_CONCLUDED = "concluded";
+
+/**
+ * The one Kanban column a card belongs to. Offers live in the Offer stage
+ * column (reaching Offer also sets the "offer" outcome); other outcomes go
+ * to Concluded, so no card is ever shown twice or not at all.
+ */
+export function kanbanColumn(app: Application): Stage | typeof KANBAN_TRACKED | typeof KANBAN_CONCLUDED {
+  if (app.outcome === "offer") return "offer";
+  if (app.outcome !== null) return KANBAN_CONCLUDED;
+  if (app.status !== "submitted") return KANBAN_TRACKED;
+  return app.stage;
+}
+
 export const CURRENT_STATE_ORDER: CurrentState[] = [
   "tracked",
   "awaiting_response",

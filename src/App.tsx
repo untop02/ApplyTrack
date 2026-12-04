@@ -1,15 +1,19 @@
+import { lazy } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppLayout";
 import { StoreProvider } from "@/store/StoreContext";
 import { ToastProvider } from "@/components/ui/Toast";
-import Dashboard from "@/pages/Dashboard";
-import Applications from "@/pages/Applications";
-import ApplicationDetail from "@/pages/ApplicationDetail";
-import Interviews from "@/pages/Interviews";
-import FollowUps from "@/pages/FollowUps";
-import Analytics from "@/pages/Analytics";
-import Settings from "@/pages/Settings";
-import NotFound from "@/pages/NotFound";
+
+// Route-level code splitting keeps the initial bundle small.
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Applications = lazy(() => import("@/pages/Applications"));
+const ApplicationDetail = lazy(() => import("@/pages/ApplicationDetail"));
+const Interviews = lazy(() => import("@/pages/Interviews"));
+const FollowUps = lazy(() => import("@/pages/FollowUps"));
+const Analytics = lazy(() => import("@/pages/Analytics"));
+const Report = lazy(() => import("@/pages/Report"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
 
 export default function App() {
   return (
@@ -24,6 +28,7 @@ export default function App() {
               <Route path="interviews" element={<Interviews />} />
               <Route path="follow-ups" element={<FollowUps />} />
               <Route path="analytics" element={<Analytics />} />
+              <Route path="report" element={<Report />} />
               <Route path="settings" element={<Settings />} />
               <Route path="*" element={<NotFound />} />
             </Route>

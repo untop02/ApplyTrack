@@ -16,6 +16,8 @@ export const RESPONSE_HEALTH_THRESHOLDS = {
   followUpMaxDays: 13,
   /** 14+ days since submission. */
   longWaitMinDays: 14,
+  /** 6+ weeks: offered (never applied automatically) to close as "No response". */
+  staleMinDays: 42,
 } as const;
 
 export type ResponseHealth = "normal" | "follow_up_suggested" | "long_wait";
@@ -98,11 +100,33 @@ export function formatWaitingLabel(days: number): string {
 export function timeToResponseDays(app: Application): number | null {
   const submitted = safeParse(app.submittedAt);
   if (!submitted) return null;
-  const event = [...app.events].reverse().find((e) => e.kind === "response" && e.detail === "yes");
-  const respondedAt = safeParse(event?.at);
+  const respondedAt = responseDate(app);
   if (!respondedAt) return null;
   const days = differenceInCalendarDays(respondedAt, submitted);
   return days < 0 ? 0 : days;
+}
+
+/**
+ * When the employer first replied, as recorded. An explicit "response
+ * received" event wins (the latest one, if it was toggled). Without one, the
+ * earliest event that can only follow a reply counts: moving past "awaiting
+ * response", an interview, a rejection or an offer — moving a card straight
+ * to Screening never records a separate response event.
+ */
+export function responseDate(app: Application): Date | null {
+  const explicit = [...app.events].reverse().find((e) => e.kind === "response" && e.detail === "yes");
+  if (explicit) return safeParse(explicit.at);
+  let earliest: Date | null = null;
+  for (const e of app.events) {
+    const implies =
+      (e.kind === "stage" && e.detail !== undefined && e.detail !== "awaiting_response") ||
+      e.kind === "interview" ||
+      (e.kind === "outcome" && (e.detail === "rejected" || e.detail === "offer"));
+    if (!implies) continue;
+    const at = safeParse(e.at);
+    if (at && (earliest === null || at < earliest)) earliest = at;
+  }
+  return earliest;
 }
 
 function safeParse(iso: string | null | undefined): Date | null {
@@ -201,4 +225,16 @@ export function summarizeResponseTracking(
     counts,
     longestWaits: waits.slice(0, limit),
   };
+}
+
+/**
+ * Awaiting applications whose recorded wait has reached the stale threshold,
+ * longest first. Only a suggestion: closing them is always the user's call.
+ */
+export function staleApplications(apps: Application[], now: Date = new Date()): Application[] {
+  return apps
+    .map((app) => ({ app, days: isAwaitingResponse(app) ? waitingDays(app, now) : null }))
+    .filter((x): x is { app: Application; days: number } => x.days !== null && x.days >= RESPONSE_HEALTH_THRESHOLDS.staleMinDays)
+    .sort((a, b) => b.days - a.days)
+    .map((x) => x.app);
 }

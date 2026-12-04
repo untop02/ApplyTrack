@@ -52,3 +52,32 @@ export function useBodyScrollLock(active: boolean) {
     };
   }, [active]);
 }
+
+/**
+ * useState that survives navigation within the browser tab (sessionStorage).
+ * Used for view preferences such as table sort, so going into an
+ * application and back does not reset them. Falls back to plain state when
+ * storage is unavailable.
+ */
+export function useSessionState<T>(key: string, initial: T, isValid: (v: unknown) => v is T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(key);
+      if (raw !== null) {
+        const parsed: unknown = JSON.parse(raw);
+        if (isValid(parsed)) return parsed;
+      }
+    } catch {
+      /* unavailable or corrupt — use the initial value */
+    }
+    return initial;
+  });
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* ignore */
+    }
+  }, [key, value]);
+  return [value, setValue] as const;
+}

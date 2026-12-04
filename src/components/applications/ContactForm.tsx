@@ -4,17 +4,22 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { useStore } from "@/store/StoreContext";
+import type { Contact } from "@/types";
 
 export function ContactForm({
   open,
   onClose,
   applicationId,
+  initial,
 }: {
   open: boolean;
   onClose: () => void;
   applicationId: string;
+  /** When given, the form edits this contact instead of adding a new one. */
+  initial?: Contact;
 }) {
-  const { addContact } = useStore();
+  const { addContact, updateContact } = useStore();
+  const editing = Boolean(initial);
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -24,25 +29,31 @@ export function ContactForm({
 
   useEffect(() => {
     if (!open) return;
-    setName("");
-    setRole("");
-    setEmail("");
-    setPhone("");
+    setName(initial?.name ?? "");
+    setRole(initial?.role ?? "");
+    setEmail(initial?.email ?? "");
+    setPhone(initial?.phone ?? "");
     setError(null);
-  }, [open]);
+  }, [open, initial]);
 
   const submit = () => {
     if (!name.trim()) {
       setError("Name is required");
       return;
     }
-    addContact(applicationId, {
+    const contact = {
       name: name.trim(),
       role: role.trim() || "Contact",
       email: email.trim() || undefined,
       phone: phone.trim() || undefined,
-    });
-    toast({ title: "Contact added", description: name.trim() });
+    };
+    if (initial) {
+      updateContact(applicationId, initial.id, contact);
+      toast({ title: "Contact updated", description: contact.name });
+    } else {
+      addContact(applicationId, contact);
+      toast({ title: "Contact added", description: contact.name });
+    }
     onClose();
   };
 
@@ -50,14 +61,14 @@ export function ContactForm({
     <Modal
       open={open}
       onClose={onClose}
-      title="Add contact"
-      description="Keep track of the people you talk to during this process."
+      title={editing ? "Edit contact" : "Add contact"}
+      description={editing ? "Update this person's details." : "Keep track of the people you talk to during this process."}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit}>Add contact</Button>
+          <Button onClick={submit}>{editing ? "Save changes" : "Add contact"}</Button>
         </>
       }
     >
